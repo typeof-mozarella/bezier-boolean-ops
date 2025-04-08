@@ -1,4 +1,4 @@
-import { type Point, lerp } from './geom.js';
+import { type Box, type Point, emptyBox, extendBox, lerp } from './geom.js';
 
 /** A cubic Bezier segment given by its four control points. */
 export type Cubic = readonly [Point, Point, Point, Point];
@@ -47,4 +47,67 @@ export function split(c: Cubic, t: number): [Cubic, Cubic] {
     [c[0], p01, p012, mid],
     [mid, p123, p23, c[3]]
   ];
+}
+
+/**
+ * Real roots of a*t^2 + b*t + c in [lo, hi]. Uses the cancellation-free form of the
+ * quadratic formula; falls back to the linear case when a is negligible.
+ */
+export function quadraticRoots(a: number, b: number, c: number, lo = 0, hi = 1): number[] {
+  const out: number[] = [];
+  const push = (t: number) => {
+    if (t >= lo && t <= hi) out.push(t);
+  };
+  const s = Math.abs(a) + Math.abs(b) + Math.abs(c);
+  if (s === 0) return out;
+  if (Math.abs(a) <= 1e-12 * s) {
+    if (b !== 0) push(-c / b);
+    return out;
+  }
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return out;
+  if (disc === 0) {
+    push(-b / (2 * a));
+    return out;
+  }
+  const q = -0.5 * (b + Math.sign(b || 1) * Math.sqrt(disc));
+  push(q / a);
+  if (q !== 0) push(c / q);
+  out.sort((x, y) => x - y);
+  return out;
+}
+
+/** Parameters in (0, 1) where one coordinate's derivative vanishes. */
+function axisExtrema(v0: number, v1: number, v2: number, v3: number): number[] {
+  const a = v1 - v0;
+  const b = v2 - v1;
+  const c = v3 - v2;
+  return quadraticRoots(a - 2 * b + c, 2 * (b - a), a).filter((t) => t > 0 && t < 1);
+}
+
+/** Parameters in (0, 1) where x'(t) = 0 or y'(t) = 0, sorted. */
+export function extrema(c: Cubic): number[] {
+  const ts = [
+    ...axisExtrema(c[0].x, c[1].x, c[2].x, c[3].x),
+    ...axisExtrema(c[0].y, c[1].y, c[2].y, c[3].y)
+  ];
+  ts.sort((a, b) => a - b);
+  return ts.filter((t, i) => i === 0 || t - ts[i - 1] > 1e-12);
+}
+
+/** Tight bounding box. */
+export function bounds(c: Cubic): Box {
+  let b = extendBox(extendBox(emptyBox(), c[0]), c[3]);
+  for (const t of extrema(c)) b = extendBox(b, evaluate(c, t));
+  return b;
+}
+
+/** Bounding box of the control polygon; contains the curve. */
+export function hullBounds(c: Cubic): Box {
+  return {
+    minX: Math.min(c[0].x, c[1].x, c[2].x, c[3].x),
+    minY: Math.min(c[0].y, c[1].y, c[2].y, c[3].y),
+    maxX: Math.max(c[0].x, c[1].x, c[2].x, c[3].x),
+    maxY: Math.max(c[0].y, c[1].y, c[2].y, c[3].y)
+  };
 }

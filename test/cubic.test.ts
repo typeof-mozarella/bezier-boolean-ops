@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { type Cubic, derivative, evaluate, split } from '../src/cubic.js';
+import {
+  type Cubic,
+  bounds,
+  derivative,
+  evaluate,
+  extrema,
+  quadraticRoots,
+  split
+} from '../src/cubic.js';
 import { distance } from '../src/geom.js';
 
 const c: Cubic = [
@@ -36,6 +44,35 @@ describe('split', () => {
     for (const t of [0, 0.25, 0.5, 1]) {
       expect(close(evaluate(l, t), evaluate(c, 0.3 * t))).toBe(true);
       expect(close(evaluate(r, t), evaluate(c, 0.3 + 0.7 * t))).toBe(true);
+    }
+  });
+});
+
+describe('quadraticRoots', () => {
+  it('finds both roots', () => {
+    expect(quadraticRoots(1, -1, 0.21)).toEqual([expect.closeTo(0.3, 12), expect.closeTo(0.7, 12)]);
+  });
+
+  it('does not lose a tiny root to cancellation', () => {
+    const r = quadraticRoots(1, -1, 1e-12);
+    expect(r[0]).toBeCloseTo(1e-12, 20);
+  });
+
+  it('falls back to linear', () => {
+    expect(quadraticRoots(0, 2, -1)).toEqual([0.5]);
+  });
+});
+
+describe('bounds', () => {
+  it('is tight, not the control polygon box', () => {
+    const b = bounds(c);
+    expect(b.minX).toBe(0);
+    expect(b.maxX).toBe(40);
+    expect(b.maxY).toBeLessThan(20);
+    expect(b.maxY).toBeGreaterThan(5);
+    for (const t of extrema(c)) {
+      const p = evaluate(c, t);
+      expect(p.y <= b.maxY + 1e-12 && p.y >= b.minY - 1e-12).toBe(true);
     }
   });
 });

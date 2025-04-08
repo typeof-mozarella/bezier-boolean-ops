@@ -33,3 +33,38 @@ export function normalize(a: Point): Point {
   return l === 0 ? { x: 0, y: 0 } : { x: a.x / l, y: a.y / l };
 }
 
+export function emptyBox(): Box {
+  return { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+}
+
+export function extendBox(b: Box, p: Point): Box {
+  return {
+    minX: Math.min(b.minX, p.x),
+    minY: Math.min(b.minY, p.y),
+    maxX: Math.max(b.maxX, p.x),
+    maxY: Math.max(b.maxY, p.y)
+  };
+}
+
+export function unionBox(a: Box, b: Box): Box {
+  return {
+    minX: Math.min(a.minX, b.minX),
+    minY: Math.min(a.minY, b.minY),
+    maxX: Math.max(a.maxX, b.maxX),
+    maxY: Math.max(a.maxY, b.maxY)
+  };
+}
+
+export function boxesOverlap(a: Box, b: Box, pad = 0): boolean {
+  return (
+    a.minX <= b.maxX + pad &&
+    b.minX <= a.maxX + pad &&
+    a.minY <= b.maxY + pad &&
+    b.minY <= a.maxY + pad
+  );
+}
+
+/** Larger side of the box. */
+export function boxSize(b: Box): number {
+  return Math.max(b.maxX - b.minX, b.maxY - b.minY);
+}
