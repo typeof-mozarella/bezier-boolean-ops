@@ -6,7 +6,8 @@ import {
   evaluate,
   extrema,
   quadraticRoots,
-  split
+  split,
+  subCurve
 } from '../src/cubic.js';
 import { distance } from '../src/geom.js';
 
@@ -38,13 +39,21 @@ describe('evaluate / derivative', () => {
   });
 });
 
-describe('split', () => {
+describe('split / subCurve', () => {
   it('both halves trace the original', () => {
     const [l, r] = split(c, 0.3);
     for (const t of [0, 0.25, 0.5, 1]) {
       expect(close(evaluate(l, t), evaluate(c, 0.3 * t))).toBe(true);
       expect(close(evaluate(r, t), evaluate(c, 0.3 + 0.7 * t))).toBe(true);
     }
+  });
+
+  it('subCurve maps its parameter linearly and can reverse', () => {
+    const s = subCurve(c, 0.2, 0.7);
+    expect(close(evaluate(s, 0.5), evaluate(c, 0.45))).toBe(true);
+    const r = subCurve(c, 0.7, 0.2);
+    expect(close(evaluate(r, 0), evaluate(c, 0.7))).toBe(true);
+    expect(close(evaluate(r, 1), evaluate(c, 0.2))).toBe(true);
   });
 });
 

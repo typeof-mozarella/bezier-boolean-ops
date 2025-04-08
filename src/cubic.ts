@@ -49,6 +49,20 @@ export function split(c: Cubic, t: number): [Cubic, Cubic] {
   ];
 }
 
+export function reverse(c: Cubic): Cubic {
+  return [c[3], c[2], c[1], c[0]];
+}
+
+/** The part of c between t0 and t1 (reversed when t0 > t1). */
+export function subCurve(c: Cubic, t0: number, t1: number): Cubic {
+  if (t0 > t1) return reverse(subCurve(c, t1, t0));
+  if (t0 <= 0 && t1 >= 1) return c;
+  let part = c;
+  if (t1 < 1) part = split(part, t1)[0];
+  if (t0 > 0) part = t1 === 0 ? [part[0], part[0], part[0], part[0]] : split(part, t0 / t1)[1];
+  return part;
+}
+
 /**
  * Real roots of a*t^2 + b*t + c in [lo, hi]. Uses the cancellation-free form of the
  * quadratic formula; falls back to the linear case when a is negligible.
