@@ -5,6 +5,8 @@ import {
   derivative,
   evaluate,
   extrema,
+  lineCubic,
+  quadCubic,
   quadraticRoots,
   split,
   subCurve
@@ -82,6 +84,28 @@ describe('bounds', () => {
     for (const t of extrema(c)) {
       const p = evaluate(c, t);
       expect(p.y <= b.maxY + 1e-12 && p.y >= b.minY - 1e-12).toBe(true);
+    }
+  });
+});
+
+describe('conversions', () => {
+  it('lineCubic is a straight, evenly paced segment', () => {
+    const l = lineCubic({ x: 0, y: 0 }, { x: 3, y: 6 });
+    expect(close(evaluate(l, 0.5), { x: 1.5, y: 3 })).toBe(true);
+  });
+
+  it('quadCubic reproduces the quadratic', () => {
+    const p0 = { x: 0, y: 0 };
+    const q = { x: 5, y: 10 };
+    const p2 = { x: 10, y: 0 };
+    const k = quadCubic(p0, q, p2);
+    for (const t of [0.2, 0.5, 0.8]) {
+      const mt = 1 - t;
+      const expected = {
+        x: mt * mt * p0.x + 2 * mt * t * q.x + t * t * p2.x,
+        y: mt * mt * p0.y + 2 * mt * t * q.y + t * t * p2.y
+      };
+      expect(close(evaluate(k, t), expected)).toBe(true);
     }
   });
 });

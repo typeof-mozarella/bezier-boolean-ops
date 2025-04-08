@@ -12,6 +12,11 @@ export function lineCubic(a: Point, b: Point): Cubic {
   return [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
 }
 
+/** Exact degree elevation of a quadratic. */
+export function quadCubic(p0: Point, q: Point, p2: Point): Cubic {
+  return [p0, lerp(p0, q, 2 / 3), lerp(p2, q, 2 / 3), p2];
+}
+
 export function evaluate(c: Cubic, t: number): Point {
   const mt = 1 - t;
   const a = mt * mt * mt;
