@@ -1,13 +1,20 @@
-import { lineCubic } from './cubic.js';
+import { type Cubic, lineCubic, quadCubic } from './cubic.js';
 import type { Point } from './geom.js';
 import type { Contour, Path } from './path.js';
 
-const TOKEN = /([MLCZmlcz])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+const TOKEN = /([MmLlHhVvCcQqZzAa])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+
+export class PathSyntaxError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PathSyntaxError';
+  }
+}
 
 /**
- * Parses SVG path data into closed cubic contours. Lines become degenerate cubics.
- * Every subpath is treated as closed, as it would be when filled.
- * TODO relative commands, H/V, Q
+ * Parses SVG path data into closed cubic contours. Lines become degenerate cubics and
+ * quadratics are elevated exactly. Every subpath is treated as closed, as it would be
+ * when filled. Arcs are not supported.
  */
 export function parsePath(d: string): Path {
   const tokens: Array<string | number> = [];
@@ -29,10 +36,18 @@ export function parsePath(d: string): Path {
   };
   const num = (): number => {
     const t = tokens[i++];
-    if (typeof t !== 'number') throw new Error(`expected a number after ${cmd}`);
+    if (typeof t !== "number") throw new PathSyntaxError(`expected a number after "${cmd}"`);
     return t;
   };
-  const pt = (): Point => ({ x: num(), y: num() });
+  const pt = (rel: boolean): Point => {
+    const x = num();
+    const y = num();
+    return rel ? { x: cur.x + x, y: cur.y + y } : { x, y };
+  };
+  const push = (c: Cubic) => {
+    contour.push(c);
+    cur = c[3];
+  };
 
   while (i < tokens.length) {
     const t = tokens[i];
@@ -40,33 +55,49 @@ export function parsePath(d: string): Path {
       cmd = t;
       i++;
     }
-    switch (cmd) {
-      case 'M':
+    const rel = cmd === cmd.toLowerCase();
+    switch (cmd.toUpperCase()) {
+      case 'M': {
         finish();
-        cur = start = pt();
-        cmd = 'L';
+        cur = start = pt(rel);
+        // further coordinate pairs are implicit linetos
+        cmd = rel ? 'l' : 'L';
         break;
-      case 'L': {
-        const p = pt();
-        contour.push(lineCubic(cur, p));
-        cur = p;
+      }
+      case 'L':
+        push(lineCubic(cur, pt(rel)));
+        break;
+      case 'H': {
+        const x = num();
+        push(lineCubic(cur, { x: rel ? cur.x + x : x, y: cur.y }));
+        break;
+      }
+      case 'V': {
+        const y = num();
+        push(lineCubic(cur, { x: cur.x, y: rel ? cur.y + y : y }));
         break;
       }
       case 'C': {
-        const p1 = pt();
-        const p2 = pt();
-        const p3 = pt();
-        contour.push([cur, p1, p2, p3]);
-        cur = p3;
+        const p1 = pt(rel);
+        const p2 = pt(rel);
+        const p3 = pt(rel);
+        push([cur, p1, p2, p3]);
+        break;
+      }
+      case 'Q': {
+        const q = pt(rel);
+        const p = pt(rel);
+        push(quadCubic(cur, q, p));
         break;
       }
       case 'Z':
-      case 'z':
         finish();
         cur = start;
         break;
+      case 'A':
+        throw new PathSyntaxError('arc commands are not supported, convert them to curves first');
       default:
-        throw new Error(`unsupported command ${cmd}`);
+        throw new PathSyntaxError(`unknown command "${cmd}"`);
     }
   }
   finish();
