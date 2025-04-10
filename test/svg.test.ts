@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { evaluate } from '../src/cubic.js';
+import { PathSyntaxError, parsePath } from '../src/svg.js';
+
+describe('parsePath', () => {
+  it('parses absolute commands', () => {
+    const p = parsePath('M0 0 L10 0 L10 10 L0 10 Z');
+    expect(p).toHaveLength(1);
+    expect(p[0]).toHaveLength(4);
+    expect(p[0][2][3]).toEqual({ x: 10, y: 10 });
+  });
+
+  it('parses relative and shorthand commands', () => {
+    const abs = parsePath('M0 0 H10 V10 H0 Z');
+    const rel = parsePath('m0 0 h10 v10 h-10 z');
+    expect(rel).toEqual(abs);
+  });
+
+  it('handles packed numbers', () => {
+    const p = parsePath('M0,0L10-5l.5.5-1e1,0z');
+    expect(p[0][1][3]).toEqual({ x: 10.5, y: -4.5 });
+    expect(p[0][2][3]).toEqual({ x: 0.5, y: -4.5 });
+  });
+
+  it('treats extra pairs after M as lines', () => {
+    const p = parsePath('M0 0 10 0 10 10z');
+    expect(p[0]).toHaveLength(3);
+  });
+
+  it('elevates quadratics', () => {
+    const [[c]] = parsePath('M0 0 Q5 10 10 0 Z');
+    expect(evaluate(c, 0.5)).toEqual({ x: 5, y: 5 });
+  });
+
+  it('closes open subpaths and splits on M', () => {
+    const p = parsePath('M0 0 L10 0 L10 10 M20 20 L30 20 L30 30');
+    expect(p).toHaveLength(2);
+    expect(p[0][2][3]).toEqual({ x: 0, y: 0 });
+  });
+
+  it('rejects arcs and junk', () => {
+    expect(() => parsePath('M0 0 A5 5 0 0 1 10 0')).toThrow(PathSyntaxError);
+    expect(() => parsePath('10 10')).toThrow(PathSyntaxError);
+    expect(() => parsePath('M0 0 L10')).toThrow(PathSyntaxError);
+  });
+});
