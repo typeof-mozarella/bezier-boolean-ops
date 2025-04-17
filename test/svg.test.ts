@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { evaluate } from '../src/cubic.js';
-import { PathSyntaxError, parsePath } from '../src/svg.js';
+import { PathSyntaxError, parsePath, toPathData } from '../src/svg.js';
 
 describe('parsePath', () => {
   it('parses absolute commands', () => {
     const p = parsePath('M0 0 L10 0 L10 10 L0 10 Z');
     expect(p).toHaveLength(1);
     expect(p[0]).toHaveLength(4);
-    expect(p[0][2][3]).toEqual({ x: 10, y: 10 });
+    expect(p[0][2][3]).toEqual({ x: 0, y: 10 });
   });
 
   it('parses relative and shorthand commands', () => {
@@ -42,5 +42,21 @@ describe('parsePath', () => {
     expect(() => parsePath('M0 0 A5 5 0 0 1 10 0')).toThrow(PathSyntaxError);
     expect(() => parsePath('10 10')).toThrow(PathSyntaxError);
     expect(() => parsePath('M0 0 L10')).toThrow(PathSyntaxError);
+  });
+});
+
+describe('toPathData', () => {
+  it('writes lines as L and drops the closing one', () => {
+    expect(toPathData(parsePath('M0 0 L10 0 L10 10 Z'))).toBe('M0 0L10 0L10 10Z');
+  });
+
+  it('round-trips curves', () => {
+    const d = 'M0 0C5 10 15 10 20 0L10 -5Z';
+    expect(toPathData(parsePath(d))).toBe(d);
+  });
+
+  it('rounds to the requested precision', () => {
+    const d = toPathData(parsePath('M0.123456 0 L1 0 L1 1 Z'), { precision: 2 });
+    expect(d).toBe('M0.12 0L1 0L1 1Z');
   });
 });

@@ -1,4 +1,4 @@
-import { type Box, type Point, emptyBox, extendBox, lerp } from './geom.js';
+import { type Box, type Point, distance, dot, emptyBox, extendBox, lerp, sub } from './geom.js';
 
 /** A cubic Bezier segment given by its four control points. */
 export type Cubic = readonly [Point, Point, Point, Point];
@@ -129,4 +129,22 @@ export function hullBounds(c: Cubic): Box {
     maxX: Math.max(c[0].x, c[1].x, c[2].x, c[3].x),
     maxY: Math.max(c[0].y, c[1].y, c[2].y, c[3].y)
   };
+}
+
+function pointSegmentDistance(p: Point, a: Point, b: Point): number {
+  const ab = sub(b, a);
+  const l2 = dot(ab, ab);
+  if (l2 === 0) return distance(p, a);
+  const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2));
+  return distance(p, lerp(a, b, t));
+}
+
+/** Max distance of the inner control points from the chord p0-p3. */
+export function flatness(c: Cubic): number {
+  return Math.max(pointSegmentDistance(c[1], c[0], c[3]), pointSegmentDistance(c[2], c[0], c[3]));
+}
+
+/** True when the curve is (within eps) a straight segment from p0 to p3. */
+export function isLineLike(c: Cubic, eps: number): boolean {
+  return flatness(c) <= eps;
 }

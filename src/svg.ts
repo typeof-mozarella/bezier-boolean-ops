@@ -1,4 +1,4 @@
-import { type Cubic, lineCubic, quadCubic } from './cubic.js';
+import { type Cubic, isLineLike, lineCubic, quadCubic } from './cubic.js';
 import type { Point } from './geom.js';
 import type { Contour, Path } from './path.js';
 
@@ -102,4 +102,33 @@ export function parsePath(d: string): Path {
   }
   finish();
   return path;
+}
+
+export interface FormatOptions {
+  /** Decimal places. Default 6. */
+  precision?: number;
+}
+
+function fmt(v: number, precision: number): string {
+  const s = Number(v.toFixed(precision)).toString();
+  return s === '-0' ? '0' : s;
+}
+
+/** Serialises a path as SVG path data. Straight segments are written as L. */
+export function toPathData(path: Path, options: FormatOptions = {}): string {
+  const p = options.precision ?? 6;
+  const xy = (q: Point) => `${fmt(q.x, p)} ${fmt(q.y, p)}`;
+  const parts: string[] = [];
+  for (const contour of path) {
+    if (contour.length === 0) continue;
+    parts.push(`M${xy(contour[0][0])}`);
+    contour.forEach((c, i) => {
+      const line = isLineLike(c, 1e-9);
+      // the closing line is implied by Z
+      if (line && i === contour.length - 1) return;
+      parts.push(line ? `L${xy(c[3])}` : `C${xy(c[1])} ${xy(c[2])} ${xy(c[3])}`);
+    });
+    parts.push('Z');
+  }
+  return parts.join('');
 }
