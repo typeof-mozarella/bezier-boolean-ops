@@ -2,7 +2,7 @@ import { type Cubic, isLineLike, lineCubic, quadCubic } from './cubic.js';
 import type { Point } from './geom.js';
 import type { Contour, Path } from './path.js';
 
-const TOKEN = /([MmLlHhVvCcQqZzAa])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+const TOKEN = /([MmLlHhVvCcSsQqTtZzAa])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
 
 export class PathSyntaxError extends Error {
   constructor(message: string) {
@@ -24,6 +24,8 @@ export function parsePath(d: string): Path {
   let contour: Contour = [];
   let start: Point = { x: 0, y: 0 };
   let cur: Point = { x: 0, y: 0 };
+  let lastCubicCtrl: Point | null = null;
+  let lastQuadCtrl: Point | null = null;
   let cmd = '';
   let i = 0;
 
@@ -56,6 +58,8 @@ export function parsePath(d: string): Path {
       i++;
     }
     const rel = cmd === cmd.toLowerCase();
+    let cubicCtrl: Point | null = null;
+    let quadCtrl: Point | null = null;
     switch (cmd.toUpperCase()) {
       case 'M': {
         finish();
@@ -82,12 +86,32 @@ export function parsePath(d: string): Path {
         const p2 = pt(rel);
         const p3 = pt(rel);
         push([cur, p1, p2, p3]);
+        cubicCtrl = p2;
+        break;
+      }
+      case 'S': {
+        const p1: Point = lastCubicCtrl
+          ? { x: 2 * cur.x - lastCubicCtrl.x, y: 2 * cur.y - lastCubicCtrl.y }
+          : cur;
+        const p2 = pt(rel);
+        const p3 = pt(rel);
+        push([cur, p1, p2, p3]);
+        cubicCtrl = p2;
         break;
       }
       case 'Q': {
         const q = pt(rel);
         const p = pt(rel);
         push(quadCubic(cur, q, p));
+        quadCtrl = q;
+        break;
+      }
+      case 'T': {
+        const q: Point = lastQuadCtrl
+          ? { x: 2 * cur.x - lastQuadCtrl.x, y: 2 * cur.y - lastQuadCtrl.y }
+          : cur;
+        push(quadCubic(cur, q, pt(rel)));
+        quadCtrl = q;
         break;
       }
       case 'Z':
@@ -99,6 +123,8 @@ export function parsePath(d: string): Path {
       default:
         throw new PathSyntaxError(`unknown command "${cmd}"`);
     }
+    lastCubicCtrl = cubicCtrl;
+    lastQuadCtrl = quadCtrl;
   }
   finish();
   return path;

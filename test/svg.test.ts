@@ -32,6 +32,13 @@ describe('parsePath', () => {
     expect(evaluate(c, 0.5)).toEqual({ x: 5, y: 5 });
   });
 
+  it('reflects control points for S and T', () => {
+    const [[, s]] = parsePath('M0 0 C0 10 10 10 10 0 S20 -10 20 0 Z');
+    expect(s[1]).toEqual({ x: 10, y: -10 });
+    const [[, t]] = parsePath('M0 0 Q5 10 10 0 T20 0 Z');
+    expect(evaluate(t, 0.5)).toEqual({ x: 15, y: -5 });
+  });
+
   it('closes open subpaths and splits on M', () => {
     const p = parsePath('M0 0 L10 0 L10 10 M20 20 L30 20 L30 30');
     expect(p).toHaveLength(2);
