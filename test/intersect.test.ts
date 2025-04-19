@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { type Cubic, evaluate, lineCubic } from '../src/cubic.js';
+import { distance } from '../src/geom.js';
+import { intersectCubics } from '../src/intersect.js';
+import { defaultTolerances as tol } from '../src/tolerance.js';
+
+const P = (x: number, y: number) => ({ x, y });
+
+function expectOnBoth(a: Cubic, b: Cubic) {
+  const hits = intersectCubics(a, b, tol);
+  for (const h of hits) {
+    expect(distance(evaluate(a, h.t1), h.point)).toBeLessThan(1e-5);
+    expect(distance(evaluate(b, h.t2), h.point)).toBeLessThan(1e-5);
+  }
+  return hits;
+}
+
+describe('intersectCubics', () => {
+  it('crossing lines', () => {
+    const hits = expectOnBoth(lineCubic(P(0, 0), P(10, 10)), lineCubic(P(0, 10), P(10, 0)));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].point.x).toBeCloseTo(5, 5);
+  });
+
+  it('curve against line, three crossings', () => {
+    const s: Cubic = [P(0, 0), P(10, 30), P(20, -30), P(30, 0)];
+    const hits = expectOnBoth(s, lineCubic(P(-5, 0), P(35, 0)));
+    expect(hits.map((h) => h.point.x)).toEqual([
+      expect.closeTo(0, 5),
+      expect.closeTo(15, 5),
+      expect.closeTo(30, 5)
+    ]);
+  });
+
+  it('finds nothing for disjoint curves', () => {
+    expect(intersectCubics(lineCubic(P(0, 0), P(1, 0)), lineCubic(P(0, 1), P(1, 1)), tol)).toEqual([]);
+  });
+});
