@@ -1,5 +1,5 @@
-import { type Cubic, evaluate, hullBounds, split } from './cubic.js';
-import { type Point, boxSize, boxesOverlap, distance, lerp } from './geom.js';
+import { type Cubic, derivative, evaluate, flatness, hullBounds, split } from './cubic.js';
+import { type Point, boxSize, boxesOverlap, cross, distance, dot, lerp, sub } from './geom.js';
 import type { Tolerances } from './tolerance.js';
 
 export interface Hit {
@@ -10,41 +10,126 @@ export interface Hit {
   point: Point;
 }
 
-const MAX_DEPTH = 60;
+interface Piece {
+  c: Cubic;
+  t0: number;
+  t1: number;
+}
 
-/**
- * Intersections by recursive subdivision: split both curves while their control boxes
- * overlap, until both pieces are smaller than the tolerance. Simple, but slow near
- * tangencies where lots of tiny pieces keep overlapping.
- */
-export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
-  const raw: Hit[] = [];
-  const rec = (ca: Cubic, a0: number, a1: number, cb: Cubic, b0: number, b1: number, depth: number) => {
-    const ba = hullBounds(ca);
-    const bb = hullBounds(cb);
-    if (!boxesOverlap(ba, bb, tol.intersection)) return;
-    if (depth >= MAX_DEPTH || (boxSize(ba) <= tol.intersection && boxSize(bb) <= tol.intersection)) {
-      const t1 = (a0 + a1) / 2;
-      const t2 = (b0 + b1) / 2;
-      raw.push({ t1, t2, point: lerp(evaluate(a, t1), evaluate(b, t2), 0.5) });
-      return;
-    }
-    const [al, ar] = split(ca, 0.5);
-    const [bl, br] = split(cb, 0.5);
-    const am = (a0 + a1) / 2;
-    const bm = (b0 + b1) / 2;
-    rec(al, a0, am, bl, b0, bm, depth + 1);
-    rec(al, a0, am, br, bm, b1, depth + 1);
-    rec(ar, am, a1, bl, b0, bm, depth + 1);
-    rec(ar, am, a1, br, bm, b1, depth + 1);
+// A piece counts as flat once its control points are within this fraction of its size
+// from the chord. Only used to seed Newton, so it does not need to be tight.
+const REL_FLATNESS = 1e-3;
+const MAX_DEPTH = 64;
+// Coincident curves make the number of overlapping piece pairs grow with depth; cap the
+// work instead of hanging. TODO detect overlaps properly
+const MAX_STEPS = 20000;
+
+const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Closest approach between segments p0-p1 and q0-q1. */
+export function segmentApproach(
+  p0: Point,
+  p1: Point,
+  q0: Point,
+  q1: Point
+): { s: number; u: number; dist: number } {
+  const d1 = sub(p1, p0);
+  const d2 = sub(q1, q0);
+  const w = sub(q0, p0);
+  const den = cross(d1, d2);
+  const l1 = dot(d1, d1);
+  const l2 = dot(d2, d2);
+  if (den * den > 1e-24 * l1 * l2) {
+    const s = cross(w, d2) / den;
+    const u = cross(w, d1) / den;
+    if (s >= 0 && s <= 1 && u >= 0 && u <= 1) return { s, u, dist: 0 };
+  }
+  let best = { s: 0, u: 0, dist: Infinity };
+  const tryPair = (s: number, u: number) => {
+    const d = distance(lerp(p0, p1, s), lerp(q0, q1, u));
+    if (d < best.dist) best = { s, u, dist: d };
   };
-  rec(a, 0, 1, b, 0, 1, 0);
+  const onQ = (p: Point) => (l2 === 0 ? 0 : clamp01(dot(sub(p, q0), d2) / l2));
+  const onP = (q: Point) => (l1 === 0 ? 0 : clamp01(dot(sub(q, p0), d1) / l1));
+  tryPair(0, onQ(p0));
+  tryPair(1, onQ(p1));
+  tryPair(onP(q0), 0);
+  tryPair(onP(q1), 1);
+  return best;
+}
 
-  // neighbouring pieces report the same crossing
-  raw.sort((h, k) => h.t1 - k.t1);
-  const out: Hit[] = [];
-  for (const h of raw) {
-    if (!out.some((o) => distance(o.point, h.point) <= 10 * tol.point)) out.push(h);
+/** Newton on A(s) - B(u) = 0. */
+function refine(a: Cubic, b: Cubic, s: number, u: number): { s: number; u: number; dist: number } {
+  for (let iter = 0; iter < 20; iter++) {
+    const f = sub(evaluate(a, s), evaluate(b, u));
+    const da = derivative(a, s);
+    const db = derivative(b, u);
+    // [da  -db] [ds du]^T = -f
+    const det = cross(db, da);
+    if (Math.abs(det) < 1e-12) break;
+    const ds = cross(db, f) / det;
+    const du = cross(da, f) / det;
+    s = clamp01(s - ds);
+    u = clamp01(u - du);
+    if (Math.abs(ds) < 1e-15 && Math.abs(du) < 1e-15) break;
+  }
+  return { s, u, dist: distance(evaluate(a, s), evaluate(b, u)) };
+}
+
+/** Candidate parameter pairs from recursive subdivision with bounding box pruning. */
+function subdivide(a: Cubic, b: Cubic, tol: Tolerances): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  const stack: Array<[Piece, Piece, number]> = [
+    [{ c: a, t0: 0, t1: 1 }, { c: b, t0: 0, t1: 1 }, 0]
+  ];
+  let steps = 0;
+  while (stack.length > 0) {
+    if (++steps > MAX_STEPS) break;
+    const [pa, pb, depth] = stack.pop()!;
+    const ba = hullBounds(pa.c);
+    const bb = hullBounds(pb.c);
+    if (!boxesOverlap(ba, bb, tol.intersection)) continue;
+    const sa = boxSize(ba);
+    const sb = boxSize(bb);
+    const fa = flatness(pa.c);
+    const fb = flatness(pb.c);
+    const flatA = fa <= REL_FLATNESS * sa || sa <= tol.intersection;
+    const flatB = fb <= REL_FLATNESS * sb || sb <= tol.intersection;
+    if ((flatA && flatB) || depth >= MAX_DEPTH) {
+      const ap = segmentApproach(pa.c[0], pa.c[3], pb.c[0], pb.c[3]);
+      if (ap.dist <= fa + fb + tol.intersection) {
+        out.push([mix(pa.t0, pa.t1, ap.s), mix(pb.t0, pb.t1, ap.u)]);
+      }
+      continue;
+    }
+    if (!flatA && (flatB || sa >= sb)) {
+      const [l, r] = split(pa.c, 0.5);
+      const tm = (pa.t0 + pa.t1) / 2;
+      stack.push([{ c: l, t0: pa.t0, t1: tm }, pb, depth + 1]);
+      stack.push([{ c: r, t0: tm, t1: pa.t1 }, pb, depth + 1]);
+    } else {
+      const [l, r] = split(pb.c, 0.5);
+      const tm = (pb.t0 + pb.t1) / 2;
+      stack.push([pa, { c: l, t0: pb.t0, t1: tm }, depth + 1]);
+      stack.push([pa, { c: r, t0: tm, t1: pb.t1 }, depth + 1]);
+    }
   }
   return out;
+}
+
+/**
+ * All intersections of two cubics, sorted by the parameter on `a`. Subdivision until the
+ * pieces are flat, chord intersection as a first guess, then Newton.
+ */
+export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
+  const out: Hit[] = [];
+  for (const [s0, u0] of subdivide(a, b, tol)) {
+    const r = refine(a, b, s0, u0);
+    if (r.dist > tol.intersection) continue;
+    const point = lerp(evaluate(a, r.s), evaluate(b, r.u), 0.5);
+    if (out.some((h) => distance(h.point, point) <= tol.point)) continue;
+    out.push({ t1: r.s, t2: r.u, point });
+  }
+  return out.sort((h, k) => h.t1 - k.t1);
 }

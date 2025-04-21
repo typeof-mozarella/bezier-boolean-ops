@@ -32,6 +32,14 @@ describe('intersectCubics', () => {
     ]);
   });
 
+  it('reports a tangency once', () => {
+    const arc: Cubic = [P(0, 0), P(0, 10), P(20, 10), P(20, 0)];
+    const top = evaluate(arc, 0.5);
+    const hits = expectOnBoth(arc, lineCubic(P(0, top.y), P(20, top.y)));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].t1).toBeCloseTo(0.5, 6);
+  });
+
   it('finds nothing for disjoint curves', () => {
     expect(intersectCubics(lineCubic(P(0, 0), P(1, 0)), lineCubic(P(0, 1), P(1, 1)), tol)).toEqual([]);
   });
