@@ -4,13 +4,13 @@
 export interface Tolerances {
   /** Points closer than this are the same point. */
   point: number;
-  /** Subdivision stops when both pieces are smaller than this. */
+  /** Max distance between two curves for a refined intersection to be accepted. */
   intersection: number;
 }
 
 export const defaultTolerances: Readonly<Tolerances> = {
-  point: 1e-6,
-  intersection: 1e-6
+  point: 1e-7,
+  intersection: 1e-9
 };
 
 export function resolveTolerances(t?: Partial<Tolerances>): Tolerances {

@@ -9,8 +9,8 @@ const P = (x: number, y: number) => ({ x, y });
 function expectOnBoth(a: Cubic, b: Cubic) {
   const hits = intersectCubics(a, b, tol);
   for (const h of hits) {
-    expect(distance(evaluate(a, h.t1), h.point)).toBeLessThan(1e-5);
-    expect(distance(evaluate(b, h.t2), h.point)).toBeLessThan(1e-5);
+    expect(distance(evaluate(a, h.t1), h.point)).toBeLessThan(1e-9);
+    expect(distance(evaluate(b, h.t2), h.point)).toBeLessThan(1e-9);
   }
   return hits;
 }
@@ -19,16 +19,17 @@ describe('intersectCubics', () => {
   it('crossing lines', () => {
     const hits = expectOnBoth(lineCubic(P(0, 0), P(10, 10)), lineCubic(P(0, 10), P(10, 0)));
     expect(hits).toHaveLength(1);
-    expect(hits[0].point.x).toBeCloseTo(5, 5);
+    expect(hits[0].point.x).toBeCloseTo(5, 12);
+    expect(hits[0].t1).toBeCloseTo(0.5, 12);
   });
 
   it('curve against line, three crossings', () => {
     const s: Cubic = [P(0, 0), P(10, 30), P(20, -30), P(30, 0)];
     const hits = expectOnBoth(s, lineCubic(P(-5, 0), P(35, 0)));
     expect(hits.map((h) => h.point.x)).toEqual([
-      expect.closeTo(0, 5),
-      expect.closeTo(15, 5),
-      expect.closeTo(30, 5)
+      expect.closeTo(0, 9),
+      expect.closeTo(15, 9),
+      expect.closeTo(30, 9)
     ]);
   });
 

@@ -40,6 +40,14 @@ export function derivative(c: Cubic, t: number): Point {
   };
 }
 
+export function secondDerivative(c: Cubic, t: number): Point {
+  const mt = 1 - t;
+  return {
+    x: 6 * (mt * (c[2].x - 2 * c[1].x + c[0].x) + t * (c[3].x - 2 * c[2].x + c[1].x)),
+    y: 6 * (mt * (c[2].y - 2 * c[1].y + c[0].y) + t * (c[3].y - 2 * c[2].y + c[1].y))
+  };
+}
+
 /** de Casteljau split at t. */
 export function split(c: Cubic, t: number): [Cubic, Cubic] {
   const p01 = lerp(c[0], c[1], t);

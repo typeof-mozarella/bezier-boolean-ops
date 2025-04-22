@@ -1,4 +1,12 @@
-import { type Cubic, derivative, evaluate, flatness, hullBounds, split } from './cubic.js';
+import {
+  type Cubic,
+  derivative,
+  evaluate,
+  flatness,
+  hullBounds,
+  secondDerivative,
+  split
+} from './cubic.js';
 import { type Point, boxSize, boxesOverlap, cross, distance, dot, lerp, sub } from './geom.js';
 import type { Tolerances } from './tolerance.js';
 
@@ -59,22 +67,48 @@ export function segmentApproach(
   return best;
 }
 
-/** Newton on A(s) - B(u) = 0. */
-function refine(a: Cubic, b: Cubic, s: number, u: number): { s: number; u: number; dist: number } {
-  for (let iter = 0; iter < 20; iter++) {
+/**
+ * Newton iteration on D(s, u) = |A(s) - B(u)|^2 / 2. At a transversal crossing this is
+ * plain Newton on A(s) = B(u); at a tangency the Jacobian of A - B is singular but the
+ * Hessian of D usually is not, so touching curves still converge quickly.
+ */
+export function refine(
+  a: Cubic,
+  b: Cubic,
+  s: number,
+  u: number
+): { s: number; u: number; dist: number } {
+  let best = { s, u, dist: distance(evaluate(a, s), evaluate(b, u)) };
+  for (let iter = 0; iter < 32 && best.dist > 0; iter++) {
     const f = sub(evaluate(a, s), evaluate(b, u));
     const da = derivative(a, s);
     const db = derivative(b, u);
-    // [da  -db] [ds du]^T = -f
-    const det = cross(db, da);
-    if (Math.abs(det) < 1e-12) break;
-    const ds = cross(db, f) / det;
-    const du = cross(da, f) / det;
-    s = clamp01(s - ds);
-    u = clamp01(u - du);
-    if (Math.abs(ds) < 1e-15 && Math.abs(du) < 1e-15) break;
+    const gs = dot(f, da);
+    const gu = -dot(f, db);
+    let hss = dot(da, da) + dot(f, secondDerivative(a, s));
+    let huu = dot(db, db) - dot(f, secondDerivative(b, u));
+    let hsu = -dot(da, db);
+    let det = hss * huu - hsu * hsu;
+    if (!(det > 0 && hss > 0)) {
+      // Not convex here: drop the curvature terms (Gauss-Newton).
+      hss = dot(da, da);
+      huu = dot(db, db);
+      hsu = -dot(da, db);
+      det = hss * huu - hsu * hsu;
+      if (!(det > 1e-30 * (hss * huu + 1e-300))) break;
+    }
+    const ds = -(huu * gs - hsu * gu) / det;
+    const du = -(hss * gu - hsu * gs) / det;
+    const ns = clamp01(s + ds);
+    const nu = clamp01(u + du);
+    if (ns === s && nu === u) break;
+    s = ns;
+    u = nu;
+    const d = distance(evaluate(a, s), evaluate(b, u));
+    if (d < best.dist) best = { s, u, dist: d };
+    else if (d > best.dist * 4) break;
   }
-  return { s, u, dist: distance(evaluate(a, s), evaluate(b, u)) };
+  return best;
 }
 
 /** Candidate parameter pairs from recursive subdivision with bounding box pruning. */
