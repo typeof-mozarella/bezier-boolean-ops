@@ -152,18 +152,48 @@ function subdivide(a: Cubic, b: Cubic, tol: Tolerances): Array<[number, number]>
   return out;
 }
 
+/** Moves t onto an endpoint when the curve point is within eps of it. */
+function snapParam(c: Cubic, t: number, eps: number): number {
+  if (t !== 0 && distance(evaluate(c, t), c[0]) <= eps) return 0;
+  if (t !== 1 && distance(evaluate(c, t), c[3]) <= eps) return 1;
+  return t;
+}
+
 /**
- * All intersections of two cubics, sorted by the parameter on `a`. Subdivision until the
- * pieces are flat, chord intersection as a first guess, then Newton.
+ * All intersections of two cubics, sorted by the parameter on `a`. A tangential touch is
+ * reported once.
  */
 export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
-  const out: Hit[] = [];
+  const hits: Array<Hit & { dist: number }> = [];
   for (const [s0, u0] of subdivide(a, b, tol)) {
     const r = refine(a, b, s0, u0);
     if (r.dist > tol.intersection) continue;
-    const point = lerp(evaluate(a, r.s), evaluate(b, r.u), 0.5);
-    if (out.some((h) => distance(h.point, point) <= tol.point)) continue;
-    out.push({ t1: r.s, t2: r.u, point });
+    const t1 = snapParam(a, r.s, tol.point);
+    const t2 = snapParam(b, r.u, tol.point);
+    let point: Point;
+    if (t1 === 0 || t1 === 1) point = t1 === 0 ? a[0] : a[3];
+    else if (t2 === 0 || t2 === 1) point = t2 === 0 ? b[0] : b[3];
+    else point = lerp(evaluate(a, t1), evaluate(b, t2), 0.5);
+    hits.push({ t1, t2, point, dist: r.dist });
   }
-  return out.sort((h, k) => h.t1 - k.t1);
+  hits.sort((h, k) => h.t1 - k.t1);
+
+  // Merge duplicates, and clusters where the curves stay together between two hits
+  // (a tangency that Newton resolved to slightly different spots).
+  const out: Array<Hit & { dist: number }> = [];
+  for (const h of hits) {
+    const prev = out[out.length - 1];
+    if (prev) {
+      const same = distance(prev.point, h.point) <= tol.point;
+      const between =
+        distance(evaluate(a, (prev.t1 + h.t1) / 2), evaluate(b, (prev.t2 + h.t2) / 2)) <=
+        tol.point;
+      if (same || between) {
+        if (h.dist < prev.dist) out[out.length - 1] = h;
+        continue;
+      }
+    }
+    out.push(h);
+  }
+  return out.map(({ t1, t2, point }) => ({ t1, t2, point }));
 }

@@ -33,6 +33,15 @@ describe('intersectCubics', () => {
     ]);
   });
 
+  it('two curves crossing nine times', () => {
+    const a: Cubic = [P(0, 0), P(100, 300), P(200, -300), P(300, 0)];
+    const b: Cubic = [P(0, 30), P(300, 100), P(-200, -100), P(300, -30)].map((p) => ({
+      x: p.y + 150,
+      y: p.x - 150
+    })) as unknown as Cubic;
+    expect(expectOnBoth(a, b).length).toBeGreaterThan(2);
+  });
+
   it('reports a tangency once', () => {
     const arc: Cubic = [P(0, 0), P(0, 10), P(20, 10), P(20, 0)];
     const top = evaluate(arc, 0.5);
@@ -43,5 +52,10 @@ describe('intersectCubics', () => {
 
   it('finds nothing for disjoint curves', () => {
     expect(intersectCubics(lineCubic(P(0, 0), P(1, 0)), lineCubic(P(0, 1), P(1, 1)), tol)).toEqual([]);
+  });
+
+  it('snaps hits at endpoints to exactly 0 and 1', () => {
+    const hits = intersectCubics(lineCubic(P(0, 0), P(10, 0)), lineCubic(P(10, 0), P(10, 10)), tol);
+    expect(hits).toEqual([{ t1: 1, t2: 0, point: P(10, 0) }]);
   });
 });
