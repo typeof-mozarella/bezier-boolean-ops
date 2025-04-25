@@ -8,10 +8,13 @@ import {
   lineCubic,
   quadCubic,
   quadraticRoots,
+  segmentArea,
   split,
   subCurve
 } from '../src/cubic.js';
 import { distance } from '../src/geom.js';
+import { area } from '../src/path.js';
+import { parsePath } from '../src/svg.js';
 
 const c: Cubic = [
   { x: 0, y: 0 },
@@ -107,5 +110,25 @@ describe('conversions', () => {
       };
       expect(close(evaluate(k, t), expected)).toBe(true);
     }
+  });
+});
+
+describe('area', () => {
+  it('square drawn clockwise on screen', () => {
+    expect(area(parsePath('M0 0H10V10H0Z'))).toBeCloseTo(-100, 12);
+  });
+
+  it('curved segment matches a fine polyline', () => {
+    const closing = lineCubic(c[3], c[0]);
+    const exact = segmentArea(c) + segmentArea(closing);
+    const pts = [0, 1, 2, 3].flatMap(() => []) as { x: number; y: number }[];
+    for (let i = 0; i <= 2000; i++) pts.push(evaluate(c, i / 2000));
+    let a = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const q = pts[(i + 1) % pts.length];
+      a += (q.x * p.y - p.x * q.y) / 2;
+    }
+    expect(exact).toBeCloseTo(a, 3);
   });
 });

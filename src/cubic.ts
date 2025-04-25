@@ -156,3 +156,38 @@ export function flatness(c: Cubic): number {
 export function isLineLike(c: Cubic, eps: number): boolean {
   return flatness(c) <= eps;
 }
+
+// Integrals of B_i^3(t) * b_k^2(t) over [0, 1], times 3/2 (see segmentArea).
+const AREA_WEIGHTS = (() => {
+  const binom = (n: number, k: number) => {
+    let r = 1;
+    for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+    return r;
+  };
+  const w: number[][] = [];
+  for (let i = 0; i < 4; i++) {
+    w.push([]);
+    for (let k = 0; k < 3; k++) {
+      w[i].push(((binom(3, i) * binom(2, k)) / (6 * binom(5, i + k))) * 3 * 0.5);
+    }
+  }
+  return w;
+})();
+
+/**
+ * Contribution of the segment to the signed area 1/2 * integral(y dx - x dy), computed
+ * relative to origin o. Summed over a closed contour the origin cancels out; passing a
+ * nearby origin keeps the products small.
+ */
+export function segmentArea(c: Cubic, o: Point = { x: 0, y: 0 }): number {
+  const xs = [c[0].x - o.x, c[1].x - o.x, c[2].x - o.x, c[3].x - o.x];
+  const ys = [c[0].y - o.y, c[1].y - o.y, c[2].y - o.y, c[3].y - o.y];
+  let s = 0;
+  for (let i = 0; i < 4; i++) {
+    for (let k = 0; k < 3; k++) {
+      const w = AREA_WEIGHTS[i][k];
+      s += w * (ys[i] * (xs[k + 1] - xs[k]) - xs[i] * (ys[k + 1] - ys[k]));
+    }
+  }
+  return s;
+}
