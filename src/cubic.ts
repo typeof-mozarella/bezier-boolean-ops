@@ -175,7 +175,7 @@ const AREA_WEIGHTS = (() => {
 })();
 
 /**
- * Contribution of the segment to the signed area 1/2 * integral(y dx - x dy), computed
+ * Contribution of the segment to the signed area 1/2 * integral(x dy - y dx), computed
  * relative to origin o. Summed over a closed contour the origin cancels out; passing a
  * nearby origin keeps the products small.
  */
@@ -186,8 +186,15 @@ export function segmentArea(c: Cubic, o: Point = { x: 0, y: 0 }): number {
   for (let i = 0; i < 4; i++) {
     for (let k = 0; k < 3; k++) {
       const w = AREA_WEIGHTS[i][k];
-      s += w * (ys[i] * (xs[k + 1] - xs[k]) - xs[i] * (ys[k + 1] - ys[k]));
+      s += w * (xs[i] * (ys[k + 1] - ys[k]) - ys[i] * (xs[k + 1] - xs[k]));
     }
   }
   return s;
+}
+
+/** Polyline through n + 1 evenly spaced parameters (includes both endpoints). */
+export function flatten(c: Cubic, n = 16): Point[] {
+  const pts: Point[] = [];
+  for (let i = 0; i <= n; i++) pts.push(evaluate(c, i / n));
+  return pts;
 }

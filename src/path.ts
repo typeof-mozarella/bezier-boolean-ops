@@ -10,7 +10,9 @@ export type Path = Contour[];
 export type FillRule = 'nonzero' | 'evenodd';
 
 /**
- * Signed area, positive for contours that run counter-clockwise on screen (y down).
+ * Signed area. Positive when the contour turns counter-clockwise with the y axis up,
+ * which is clockwise on screen in SVG's y-down coordinates. Same sign as the winding
+ * number inside it.
  */
 export function contourArea(contour: Contour): number {
   if (contour.length === 0) return 0;
