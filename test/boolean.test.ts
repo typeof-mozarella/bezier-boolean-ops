@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { union } from '../src/boolean.js';
+import { difference, intersection, union, xor } from '../src/boolean.js';
 import { area } from '../src/path.js';
 import { rect } from '../src/shapes.js';
 import { toPathData } from '../src/svg.js';
@@ -13,5 +13,16 @@ describe('overlapping squares', () => {
     expect(r).toHaveLength(1);
     expect(area(r)).toBeCloseTo(175, 9);
     expect(toPathData(r)).toBe('M0 0L10 0L10 5L15 5L15 15L5 15L5 10L0 10Z');
+  });
+  it('intersection', () => {
+    expect(area(intersection(sqA, sqB))).toBeCloseTo(25, 9);
+  });
+  it('difference', () => {
+    expect(area(difference(sqA, sqB))).toBeCloseTo(75, 9);
+    expect(area(difference(sqB, sqA))).toBeCloseTo(75, 9);
+  });
+  it('xor', () => {
+    // TODO: comes out as one contour pinched at the two crossings
+    expect(area(xor(sqA, sqB))).toBeCloseTo(150, 9);
   });
 });

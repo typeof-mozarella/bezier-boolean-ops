@@ -140,3 +140,6 @@ export function booleanOp(op: BooleanOp, a: Path, b: Path, options: BooleanOptio
 }
 
 export const union = (a: Path, b: Path, o?: BooleanOptions) => booleanOp('union', a, b, o);
+export const intersection = (a: Path, b: Path, o?: BooleanOptions) => booleanOp('intersection', a, b, o);
+export const difference = (a: Path, b: Path, o?: BooleanOptions) => booleanOp('difference', a, b, o);
+export const xor = (a: Path, b: Path, o?: BooleanOptions) => booleanOp('xor', a, b, o);
