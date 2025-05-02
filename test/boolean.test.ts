@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { difference, intersection, union, xor } from '../src/boolean.js';
 import { area } from '../src/path.js';
-import { rect } from '../src/shapes.js';
+import { circle, rect } from '../src/shapes.js';
 import { toPathData } from '../src/svg.js';
 
 const sqA = [rect(0, 0, 10, 10)];
@@ -24,5 +24,23 @@ describe('overlapping squares', () => {
   it('xor', () => {
     // TODO: comes out as one contour pinched at the two crossings
     expect(area(xor(sqA, sqB))).toBeCloseTo(150, 9);
+  });
+});
+
+describe('circles', () => {
+  const a = [circle(0, 0, 10)];
+  const b = [circle(10, 0, 10)];
+
+  it('inclusion-exclusion holds', () => {
+    const u = area(union(a, b));
+    const i = area(intersection(a, b));
+    expect(u + i).toBeCloseTo(area(a) + area(b), 9);
+    expect(area(xor(a, b))).toBeCloseTo(u - i, 9);
+    expect(area(difference(a, b))).toBeCloseTo(area(a) - i, 9);
+  });
+
+  it('touching circles stay two contours', () => {
+    const r = union(a, [circle(20, 0, 10)]);
+    expect(r).toHaveLength(2);
   });
 });
