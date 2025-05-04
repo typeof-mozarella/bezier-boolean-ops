@@ -8,7 +8,18 @@ import {
   reverse,
   subCurve
 } from './cubic.js';
-import { type Point, boxesOverlap, distance, normalize, perp } from './geom.js';
+import {
+  type Point,
+  boxSize,
+  boxesOverlap,
+  cross,
+  distance,
+  dot,
+  length,
+  normalize,
+  perp,
+  sub
+} from './geom.js';
 import { intersectCubics } from './intersect.js';
 import type { FillRule, Path } from './path.js';
 import { type Tolerances, resolveTolerances } from './tolerance.js';
@@ -52,6 +63,47 @@ function vertexId(vertices: Point[], p: Point, eps: number): number {
   for (let i = 0; i < vertices.length; i++) if (distance(vertices[i], p) <= eps) return i;
   vertices.push(p);
   return vertices.length - 1;
+}
+
+const TWO_PI = 2 * Math.PI;
+
+/** Direction of travel leaving the start point (first handle that is not on it). */
+function startDir(c: Cubic): Point {
+  const eps = boxSize(hullBounds(c)) * 1e-9;
+  for (const q of [c[1], c[2], c[3]]) {
+    const d = sub(q, c[0]);
+    if (length(d) > eps) return d;
+  }
+  return sub(c[3], c[0]);
+}
+
+/** Clockwise angle from u to v in (0, 2pi]. */
+function cwAngle(u: Point, v: Point): number {
+  const a = -Math.atan2(cross(u, v), dot(u, v));
+  return a <= 0 ? a + TWO_PI : a;
+}
+
+/**
+ * At a vertex with several ways out, take the one reached first when turning clockwise
+ * from the edge we came in on. With the filled side on the left this walks the boundary
+ * of a single face, so regions that only touch at a point come out as separate contours.
+ */
+function choose(incoming: Cubic, options: Edge[]): Edge {
+  const back = startDir(reverse(incoming));
+  let best = options[0];
+  let bestKey: [number, number] = [Infinity, Infinity];
+  for (const o of options) {
+    const chord = sub(evaluate(o.curve, 0.1), o.curve[0]);
+    let k1 = cwAngle(back, startDir(o.curve));
+    const k2 = cwAngle(back, chord);
+    // leaving along the incoming tangent: which side it bends to decides
+    if (k1 < 1e-9 || k1 > TWO_PI - 1e-9) k1 = k2;
+    if (k1 < bestKey[0] - 1e-9 || (Math.abs(k1 - bestKey[0]) <= 1e-9 && k2 < bestKey[1])) {
+      best = o;
+      bestKey = [k1, k2];
+    }
+  }
+  return best;
 }
 
 const OPS: Record<BooleanOp, (a: boolean, b: boolean) => boolean> = {
@@ -123,17 +175,25 @@ export function booleanOp(op: BooleanOp, a: Path, b: Path, options: BooleanOptio
   }
 
   // 5. chain kept edges into contours
+  const out = new Map<number, number[]>();
+  kept.forEach((e, i) => out.set(e.from, [...(out.get(e.from) ?? []), i]));
   const used = new Array<boolean>(kept.length).fill(false);
   const result: Path = [];
-  for (let s = 0; s < kept.length; s++) {
-    if (used[s]) continue;
+  for (let start = 0; start < kept.length; start++) {
+    if (used[start]) continue;
     const contour: Cubic[] = [];
-    let cur = s;
-    while (cur >= 0 && !used[cur]) {
+    let cur = start;
+    for (;;) {
       used[cur] = true;
       contour.push(kept[cur].curve);
-      const v = kept[cur].to;
-      cur = kept.findIndex((e, i) => !used[i] && e.from === v);
+      const options = (out.get(kept[cur].to) ?? [])
+        .filter((i) => !used[i] || i === start)
+        .map((i) => kept[i]);
+      if (options.length === 0) break;
+      const next = options.length === 1 ? options[0] : choose(kept[cur].curve, options);
+      const idx = kept.indexOf(next);
+      if (idx === start) break;
+      cur = idx;
     }
     result.push(contour);
   }

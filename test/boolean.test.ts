@@ -22,8 +22,9 @@ describe('overlapping squares', () => {
     expect(area(difference(sqB, sqA))).toBeCloseTo(75, 9);
   });
   it('xor', () => {
-    // TODO: comes out as one contour pinched at the two crossings
-    expect(area(xor(sqA, sqB))).toBeCloseTo(150, 9);
+    const r = xor(sqA, sqB);
+    expect(r).toHaveLength(2);
+    expect(area(r)).toBeCloseTo(150, 9);
   });
 });
 
