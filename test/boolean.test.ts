@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { difference, intersection, union, xor } from '../src/boolean.js';
+import { difference, intersection, union, xor } from '../src/boolean/index.js';
 import { area, contourArea, reversePath } from '../src/path.js';
 import { circle, rect } from '../src/shapes.js';
 import { toPathData } from '../src/svg.js';
