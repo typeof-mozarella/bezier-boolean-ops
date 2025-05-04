@@ -8,19 +8,27 @@ function bernstein(v: readonly number[], t: number): number {
 }
 
 /**
- * Signed number of crossings between the curve and the ray going right from p.
- * Upward crossings (counter-clockwise around p with y up) count +1.
+ * Signed number of crossings between the curve and the open ray p + s * dir, s > 0.
+ * Crossings in the counter-clockwise sense around p count +1.
  *
- * The curve is cut where y'(t) = 0, so each piece is monotone in y, and each piece is
- * counted with a half-open rule (one end <= p.y, the other > p.y). Adjacent curves share
- * the endpoint coordinates exactly, so a ray through a vertex counts once and a ray that
- * only touches a vertex does not count.
+ * The curve is cut into pieces that are monotone across the ray, and each piece is
+ * counted with a half-open rule (it crosses when one end is <= 0 and the other > 0).
+ * Adjacent curves compute the shared endpoint from identical coordinates, so a ray
+ * through a vertex is counted exactly once and a ray that only grazes a vertex is not
+ * counted at all.
  */
-export function rayCrossings(c: Cubic, p: Point): number {
-  const xs = [c[0].x - p.x, c[1].x - p.x, c[2].x - p.x, c[3].x - p.x];
-  const ys = [c[0].y - p.y, c[1].y - p.y, c[2].y - p.y, c[3].y - p.y];
-  if (Math.max(...xs) <= 0) return 0;
-  if (Math.min(...ys) > 0 || Math.max(...ys) <= 0) return 0;
+export function rayCrossings(c: Cubic, p: Point, dir: Point): number {
+  const xs = [0, 0, 0, 0];
+  const ys = [0, 0, 0, 0];
+  for (let i = 0; i < 4; i++) {
+    const dx = c[i].x - p.x;
+    const dy = c[i].y - p.y;
+    xs[i] = dx * dir.x + dy * dir.y;
+    ys[i] = dir.x * dy - dir.y * dx;
+  }
+  if (Math.max(xs[0], xs[1], xs[2], xs[3]) <= 0) return 0;
+  if (Math.min(ys[0], ys[1], ys[2], ys[3]) > 0) return 0;
+  if (Math.max(ys[0], ys[1], ys[2], ys[3]) <= 0) return 0;
 
   const a = ys[1] - ys[0];
   const b = ys[2] - ys[1];
@@ -36,7 +44,6 @@ export function rayCrossings(c: Cubic, p: Point): number {
     if (y0 <= 0 && y1 > 0) sign = 1;
     else if (y0 > 0 && y1 <= 0) sign = -1;
     else continue;
-    // bisection: the piece is monotone, so this always converges
     let lo = ts[i];
     let hi = ts[i + 1];
     for (let k = 0; k < 64 && hi - lo > 1e-15; k++) {
@@ -50,9 +57,11 @@ export function rayCrossings(c: Cubic, p: Point): number {
   return w;
 }
 
+const RIGHT: Point = { x: 1, y: 0 };
+
 export function windingNumber(path: Path, p: Point): number {
   let w = 0;
-  for (const contour of path) for (const c of contour) w += rayCrossings(c, p);
+  for (const contour of path) for (const c of contour) w += rayCrossings(c, p, RIGHT);
   return w;
 }
 

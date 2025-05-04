@@ -8,11 +8,11 @@ import {
   reverse,
   subCurve
 } from './cubic.js';
-import { type Point, add, boxesOverlap, distance, normalize, perp, scale, sub } from './geom.js';
+import { type Point, boxesOverlap, distance, normalize, perp } from './geom.js';
 import { intersectCubics } from './intersect.js';
 import type { FillRule, Path } from './path.js';
 import { type Tolerances, resolveTolerances } from './tolerance.js';
-import { isInside, windingNumber } from './winding.js';
+import { isInside, rayCrossings } from './winding.js';
 
 export type BooleanOp = 'union' | 'intersection' | 'difference' | 'xor';
 
@@ -33,9 +33,6 @@ interface Edge {
   to: number;
   operand: 0 | 1;
 }
-
-// distance of the probe points from the edge when classifying
-const PROBE = 1e-6;
 
 function collect(path: Path, operand: 0 | 1, tol: Tolerances, out: Seg[]) {
   for (const contour of path) {
@@ -107,16 +104,20 @@ export function booleanOp(op: BooleanOp, a: Path, b: Path, options: BooleanOptio
     }
   }
 
-  // 4. keep edges where the result changes from one side to the other
+  // 4. keep edges where the result changes from one side to the other.
+  // Winding left of an edge: cast a ray from its midpoint along the left normal and count
+  // every other edge. Right of it: the same minus the edge itself. No probe distance.
   const pick = OPS[op];
   const kept: Edge[] = [];
   for (const e of edges) {
     const m = evaluate(e.curve, 0.5);
     const n = normalize(perp(derivative(e.curve, 0.5)));
-    const left = add(m, scale(n, PROBE));
-    const right = sub(m, scale(n, PROBE));
-    const inL = pick(isInside(windingNumber(a, left), rule), isInside(windingNumber(b, left), rule));
-    const inR = pick(isInside(windingNumber(a, right), rule), isInside(windingNumber(b, right), rule));
+    const left = [0, 0];
+    for (const f of edges) if (f !== e) left[f.operand] += rayCrossings(f.curve, m, n);
+    const right = [left[0], left[1]];
+    right[e.operand] -= 1;
+    const inL = pick(isInside(left[0], rule), isInside(left[1], rule));
+    const inR = pick(isInside(right[0], rule), isInside(right[1], rule));
     if (inL && !inR) kept.push(e);
     else if (inR && !inL) kept.push({ curve: reverse(e.curve), from: e.to, to: e.from, operand: e.operand });
   }
