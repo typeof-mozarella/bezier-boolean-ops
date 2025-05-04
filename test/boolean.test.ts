@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difference, intersection, union, xor } from '../src/boolean.js';
-import { area } from '../src/path.js';
+import { area, contourArea, reversePath } from '../src/path.js';
 import { circle, rect } from '../src/shapes.js';
 import { toPathData } from '../src/svg.js';
 
@@ -28,6 +28,21 @@ describe('overlapping squares', () => {
   });
 });
 
+describe('orientation', () => {
+  it('does not depend on the input orientation', () => {
+    const r1 = union(sqA, sqB);
+    const r2 = union(reversePath(sqA), reversePath(sqB));
+    expect(area(r2)).toBeCloseTo(area(r1), 12);
+  });
+
+  it('gives holes negative area', () => {
+    const ring = difference([circle(0, 0, 10)], [circle(0, 0, 5)]);
+    const areas = ring.map(contourArea).sort((x, y) => x - y);
+    expect(areas[0]).toBeLessThan(0);
+    expect(areas[1]).toBeGreaterThan(0);
+  });
+});
+
 describe('circles', () => {
   const a = [circle(0, 0, 10)];
   const b = [circle(10, 0, 10)];
@@ -43,5 +58,28 @@ describe('circles', () => {
   it('touching circles stay two contours', () => {
     const r = union(a, [circle(20, 0, 10)]);
     expect(r).toHaveLength(2);
+  });
+});
+
+describe('disjoint and nested', () => {
+  const big = [rect(0, 0, 100, 100)];
+  const small = [rect(10, 10, 10, 10)];
+  const far = [rect(200, 0, 10, 10)];
+
+  it('union of disjoint shapes keeps both', () => {
+    expect(union(big, far)).toHaveLength(2);
+  });
+  it('intersection of disjoint shapes is empty', () => {
+    expect(intersection(big, far)).toEqual([]);
+  });
+  it('difference punches a hole', () => {
+    const r = difference(big, small);
+    expect(r).toHaveLength(2);
+    expect(area(r)).toBeCloseTo(9900, 9);
+  });
+  it('empty operands', () => {
+    expect(area(union(big, []))).toBeCloseTo(10000, 9);
+    expect(intersection(big, [])).toEqual([]);
+    expect(union([], [])).toEqual([]);
   });
 });
