@@ -81,11 +81,13 @@ export function traceContours(kept: Directed[]): Path {
   return contours;
 }
 
+/** Coincident edges are kept once, as their group representative. */
 export function rebuild(graph: Graph, keep: Array<1 | -1 | 0>): Path {
   const kept: Directed[] = [];
-  graph.edges.forEach((e, i) => {
-    if (keep[i] === 1) kept.push({ curve: e.curve, from: e.from, to: e.to });
-    else if (keep[i] === -1) kept.push({ curve: reverse(e.curve), from: e.to, to: e.from });
+  graph.groups.forEach((members, g) => {
+    const e = graph.edges[members[0]];
+    if (keep[g] === 1) kept.push({ curve: e.curve, from: e.from, to: e.to });
+    else if (keep[g] === -1) kept.push({ curve: reverse(e.curve), from: e.to, to: e.from });
   });
   return traceContours(kept);
 }

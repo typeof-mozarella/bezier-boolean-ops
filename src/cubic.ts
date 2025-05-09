@@ -203,3 +203,37 @@ export function flatten(c: Cubic, n = 16): Point[] {
   for (let i = 0; i <= n; i++) pts.push(evaluate(c, i / n));
   return pts;
 }
+
+/**
+ * Closest point on the curve: coarse sampling followed by Newton iterations on
+ * (B(t) - p) . B'(t) = 0.
+ */
+export function project(c: Cubic, p: Point, samples = 24): { t: number; dist: number } {
+  let bestT = 0;
+  let best = Infinity;
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    const d = distance(evaluate(c, t), p);
+    if (d < best) {
+      best = d;
+      bestT = t;
+    }
+  }
+  let t = bestT;
+  for (let iter = 0; iter < 12; iter++) {
+    const q = sub(evaluate(c, t), p);
+    const d1 = derivative(c, t);
+    const d2 = secondDerivative(c, t);
+    const f = dot(q, d1);
+    const df = dot(d1, d1) + dot(q, d2);
+    if (df <= 0) break;
+    const next = Math.max(0, Math.min(1, t - f / df));
+    if (Math.abs(next - t) < 1e-15) {
+      t = next;
+      break;
+    }
+    t = next;
+  }
+  const d = distance(evaluate(c, t), p);
+  return d < best ? { t, dist: d } : { t: bestT, dist: best };
+}

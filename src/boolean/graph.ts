@@ -1,6 +1,16 @@
-import { type Cubic, hullBounds, isPointLike, lineCubic, subCurve } from '../cubic.js';
-import { type Point, add, boxesOverlap, distance, sub } from '../geom.js';
+import {
+  type Cubic,
+  derivative,
+  evaluate,
+  hullBounds,
+  isPointLike,
+  lineCubic,
+  project,
+  subCurve
+} from '../cubic.js';
+import { type Point, add, boxesOverlap, distance, dot, sub } from '../geom.js';
 import { intersectCubics } from '../intersect.js';
+import { findOverlap } from '../overlap.js';
 import type { Path } from '../path.js';
 import type { Tolerances } from '../tolerance.js';
 
@@ -17,11 +27,17 @@ export interface Edge {
   from: number;
   to: number;
   operand: Operand;
+  /** Coincident edges share a group; the group's first edge represents it. */
+  group: number;
+  /** +1 when running the same way as the group representative, -1 otherwise. */
+  dir: 1 | -1;
 }
 
 export interface Graph {
   vertices: Vertex[];
   edges: Edge[];
+  /** group id -> member edge ids; the first member is the representative. */
+  groups: number[][];
 }
 
 /** Merges points closer than eps into one vertex. */
@@ -75,10 +91,18 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   const boxes = segs.map((s) => hullBounds(s.curve));
   for (let i = 0; i < segs.length; i++) {
     for (let j = i + 1; j < segs.length; j++) {
-      if (!boxesOverlap(boxes[i], boxes[j], tol.point)) continue;
-      for (const h of intersectCubics(segs[i].curve, segs[j].curve, tol)) {
-        segs[i].cuts.push({ t: h.t1, p: h.point });
-        segs[j].cuts.push({ t: h.t2, p: h.point });
+      if (!boxesOverlap(boxes[i], boxes[j], tol.overlap)) continue;
+      const si = segs[i];
+      const sj = segs[j];
+      const ov = findOverlap(si.curve, sj.curve, tol);
+      if (ov) {
+        si.cuts.push({ t: ov.a0, p: ov.p0 }, { t: ov.a1, p: ov.p1 });
+        sj.cuts.push({ t: ov.b0, p: ov.p0 }, { t: ov.b1, p: ov.p1 });
+        continue;
+      }
+      for (const h of intersectCubics(si.curve, sj.curve, tol)) {
+        si.cuts.push({ t: h.t1, p: h.point });
+        sj.cuts.push({ t: h.t2, p: h.point });
       }
     }
   }
@@ -103,10 +127,52 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
         curve: pin(piece, prev.v.p, next.v.p),
         from: prev.v.id,
         to: next.v.id,
-        operand: seg.operand
+        operand: seg.operand,
+        group: -1,
+        dir: 1
       });
       prev = next;
     }
   }
-  return { vertices: pool.vertices, edges };
+  const groups = groupCoincident(edges, tol);
+  return { vertices: pool.vertices, edges, groups };
+}
+
+/**
+ * Groups edges that trace the same curve between the same two vertices. After splitting
+ * at overlap ends, coincident stretches always start and end on shared vertices.
+ */
+function groupCoincident(edges: Edge[], tol: Tolerances): number[][] {
+  const groups: number[][] = [];
+  const byEnds = new Map<string, number[]>();
+  for (const e of edges) {
+    const key = e.from < e.to ? `${e.from}:${e.to}` : `${e.to}:${e.from}`;
+    const candidates = byEnds.get(key) ?? [];
+    let joined = false;
+    for (const g of candidates) {
+      const rep = edges[groups[g][0]];
+      const mid = evaluate(e.curve, 0.5);
+      if (project(rep.curve, mid).dist > tol.overlap) continue;
+      if (project(e.curve, evaluate(rep.curve, 0.5)).dist > tol.overlap) continue;
+      let dir: 1 | -1;
+      if (e.from !== e.to) dir = e.from === rep.from ? 1 : -1;
+      else {
+        const t = project(rep.curve, mid).t;
+        dir = dot(derivative(e.curve, 0.5), derivative(rep.curve, t)) >= 0 ? 1 : -1;
+      }
+      e.group = g;
+      e.dir = dir;
+      groups[g].push(e.id);
+      joined = true;
+      break;
+    }
+    if (!joined) {
+      e.group = groups.length;
+      e.dir = 1;
+      groups.push([e.id]);
+      candidates.push(e.group);
+      byEnds.set(key, candidates);
+    }
+  }
+  return groups;
 }

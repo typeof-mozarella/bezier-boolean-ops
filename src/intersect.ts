@@ -28,8 +28,8 @@ interface Piece {
 // from the chord. Only used to seed Newton, so it does not need to be tight.
 const REL_FLATNESS = 1e-3;
 const MAX_DEPTH = 64;
-// Coincident curves make the number of overlapping piece pairs grow with depth; cap the
-// work instead of hanging. TODO detect overlaps properly
+// Near-coincident curves (not caught by the overlap test) make the number of overlapping
+// piece pairs grow with depth; cap the work instead of hanging.
 const MAX_STEPS = 20000;
 
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -160,8 +160,8 @@ function snapParam(c: Cubic, t: number, eps: number): number {
 }
 
 /**
- * All intersections of two cubics, sorted by the parameter on `a`. A tangential touch is
- * reported once.
+ * All intersections of two cubics, sorted by the parameter on `a`. Coincident stretches
+ * are not reported here (see findOverlap); a tangential touch is reported once.
  */
 export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
   const hits: Array<Hit & { dist: number }> = [];
@@ -187,7 +187,7 @@ export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
       const same = distance(prev.point, h.point) <= tol.point;
       const between =
         distance(evaluate(a, (prev.t1 + h.t1) / 2), evaluate(b, (prev.t2 + h.t2) / 2)) <=
-        tol.point;
+        tol.overlap;
       if (same || between) {
         if (h.dist < prev.dist) out[out.length - 1] = h;
         continue;
