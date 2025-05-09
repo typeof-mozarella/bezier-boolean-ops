@@ -157,6 +157,11 @@ export function isLineLike(c: Cubic, eps: number): boolean {
   return flatness(c) <= eps;
 }
 
+/** True when all control points collapse into one point. */
+export function isPointLike(c: Cubic, eps: number): boolean {
+  return distance(c[0], c[1]) <= eps && distance(c[0], c[2]) <= eps && distance(c[0], c[3]) <= eps;
+}
+
 // Integrals of B_i^3(t) * b_k^2(t) over [0, 1], times 3/2 (see segmentArea).
 const AREA_WEIGHTS = (() => {
   const binom = (n: number, k: number) => {

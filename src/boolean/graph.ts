@@ -1,5 +1,5 @@
-import { type Cubic, hullBounds, isLineLike, lineCubic, subCurve } from '../cubic.js';
-import { type Point, boxesOverlap, distance } from '../geom.js';
+import { type Cubic, hullBounds, isPointLike, lineCubic, subCurve } from '../cubic.js';
+import { type Point, add, boxesOverlap, distance, sub } from '../geom.js';
 import { intersectCubics } from '../intersect.js';
 import type { Path } from '../path.js';
 import type { Tolerances } from '../tolerance.js';
@@ -53,10 +53,17 @@ function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]) {
     const end = curves[curves.length - 1][3];
     if (distance(start, end) > tol.point) curves.push(lineCubic(end, start));
     for (const curve of curves) {
-      if (isLineLike(curve, tol.point) && distance(curve[0], curve[3]) <= tol.point) continue;
+      if (isPointLike(curve, tol.point)) continue;
       out.push({ curve, operand, cuts: [] });
     }
   }
+}
+
+/** Moves the endpoints onto the vertices, dragging the adjacent handles along. */
+function pin(c: Cubic, p0: Point, p3: Point): Cubic {
+  const d0 = sub(p0, c[0]);
+  const d3 = sub(p3, c[3]);
+  return [p0, add(c[1], d0), add(c[2], d3), p3];
 }
 
 /** Cuts both paths at all their intersections into edges between shared vertices. */
@@ -85,15 +92,20 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
       { t: 1, v: pool.get(seg.curve[3]) }
     ];
     stops.sort((x, y) => x.t - y.t);
+    let prev = stops[0];
     for (let k = 1; k < stops.length; k++) {
-      if (stops[k].v === stops[k - 1].v) continue;
+      const next = stops[k];
+      if (next.t === prev.t) continue;
+      const piece = subCurve(seg.curve, prev.t, next.t);
+      if (next.v === prev.v && isPointLike(piece, 2 * tol.point)) continue;
       edges.push({
         id: edges.length,
-        curve: subCurve(seg.curve, stops[k - 1].t, stops[k].t),
-        from: stops[k - 1].v.id,
-        to: stops[k].v.id,
+        curve: pin(piece, prev.v.p, next.v.p),
+        from: prev.v.id,
+        to: next.v.id,
         operand: seg.operand
       });
+      prev = next;
     }
   }
   return { vertices: pool.vertices, edges };
