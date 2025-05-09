@@ -83,3 +83,29 @@ describe('disjoint and nested', () => {
     expect(union([], [])).toEqual([]);
   });
 });
+
+describe('shared edges', () => {
+  it('squares side by side', () => {
+    const a = [rect(0, 0, 10, 10)];
+    const b = [rect(10, 0, 10, 10)];
+    expect(area(union(a, b))).toBeCloseTo(200, 9);
+    expect(union(a, b)).toHaveLength(1);
+    expect(intersection(a, b)).toEqual([]);
+    expect(area(xor(a, b))).toBeCloseTo(200, 9);
+  });
+
+  it('the same path twice', () => {
+    const a = [circle(0, 0, 10)];
+    expect(area(union(a, a))).toBeCloseTo(area(a), 9);
+    expect(area(intersection(a, a))).toBeCloseTo(area(a), 9);
+    expect(difference(a, a)).toEqual([]);
+    expect(xor(a, a)).toEqual([]);
+  });
+
+  it('half overlapping sides', () => {
+    const a = [rect(0, 0, 10, 10)];
+    const b = [rect(5, 0, 10, 10)];
+    expect(area(union(a, b))).toBeCloseTo(150, 9);
+    expect(area(intersection(a, b))).toBeCloseTo(50, 9);
+  });
+});

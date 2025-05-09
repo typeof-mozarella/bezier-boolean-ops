@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Cubic, evaluate, lineCubic } from '../src/cubic.js';
 import { distance } from '../src/geom.js';
 import { intersectCubics } from '../src/intersect.js';
+import { findOverlap } from '../src/overlap.js';
 import { defaultTolerances as tol } from '../src/tolerance.js';
 
 const P = (x: number, y: number) => ({ x, y });
@@ -57,5 +58,40 @@ describe('intersectCubics', () => {
   it('snaps hits at endpoints to exactly 0 and 1', () => {
     const hits = intersectCubics(lineCubic(P(0, 0), P(10, 0)), lineCubic(P(10, 0), P(10, 10)), tol);
     expect(hits).toEqual([{ t1: 1, t2: 0, point: P(10, 0) }]);
+  });
+});
+
+describe('findOverlap', () => {
+  it('partially overlapping collinear lines', () => {
+    const ov = findOverlap(lineCubic(P(0, 0), P(10, 0)), lineCubic(P(5, 0), P(15, 0)), tol);
+    expect(ov).toMatchObject({ a0: 0.5, a1: 1, b0: 0, b1: 0.5 });
+  });
+
+  it('same curve split differently', () => {
+    const c: Cubic = [P(0, 0), P(10, 20), P(30, -10), P(40, 10)];
+    const tail: Cubic = [
+      evaluate(c, 0.5),
+      ...(() => {
+        // second half of c via de Casteljau, written out by hand
+        const lerp = (p: { x: number; y: number }, q: { x: number; y: number }) => ({
+          x: (p.x + q.x) / 2,
+          y: (p.y + q.y) / 2
+        });
+        const p12 = lerp(c[1], c[2]);
+        const p23 = lerp(c[2], c[3]);
+        return [lerp(p12, p23), p23];
+      })(),
+      c[3]
+    ] as unknown as Cubic;
+    const ov = findOverlap(c, tail, tol);
+    expect(ov).not.toBeNull();
+    expect(ov!.a0).toBeCloseTo(0.5, 9);
+    expect(ov!.a1).toBe(1);
+  });
+
+  it('curves sharing only endpoints do not overlap', () => {
+    const a: Cubic = [P(0, 0), P(0, 10), P(10, 10), P(10, 0)];
+    const b: Cubic = [P(0, 0), P(0, -10), P(10, -10), P(10, 0)];
+    expect(findOverlap(a, b, tol)).toBeNull();
   });
 });
