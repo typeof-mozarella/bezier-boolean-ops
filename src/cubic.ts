@@ -1,4 +1,4 @@
-import { type Box, type Point, distance, dot, emptyBox, extendBox, lerp, sub } from './geom.js';
+import { type Box, type Point, distance, dot, emptyBox, extendBox, lerp, sub } from "./geom.js";
 
 /** A cubic Bezier segment given by its four control points. */
 export type Cubic = readonly [Point, Point, Point, Point];
@@ -25,7 +25,7 @@ export function evaluate(c: Cubic, t: number): Point {
   const e = t * t * t;
   return {
     x: a * c[0].x + b * c[1].x + d * c[2].x + e * c[3].x,
-    y: a * c[0].y + b * c[1].y + d * c[2].y + e * c[3].y
+    y: a * c[0].y + b * c[1].y + d * c[2].y + e * c[3].y,
   };
 }
 
@@ -36,7 +36,7 @@ export function derivative(c: Cubic, t: number): Point {
   const d = 3 * t * t;
   return {
     x: a * (c[1].x - c[0].x) + b * (c[2].x - c[1].x) + d * (c[3].x - c[2].x),
-    y: a * (c[1].y - c[0].y) + b * (c[2].y - c[1].y) + d * (c[3].y - c[2].y)
+    y: a * (c[1].y - c[0].y) + b * (c[2].y - c[1].y) + d * (c[3].y - c[2].y),
   };
 }
 
@@ -44,7 +44,7 @@ export function secondDerivative(c: Cubic, t: number): Point {
   const mt = 1 - t;
   return {
     x: 6 * (mt * (c[2].x - 2 * c[1].x + c[0].x) + t * (c[3].x - 2 * c[2].x + c[1].x)),
-    y: 6 * (mt * (c[2].y - 2 * c[1].y + c[0].y) + t * (c[3].y - 2 * c[2].y + c[1].y))
+    y: 6 * (mt * (c[2].y - 2 * c[1].y + c[0].y) + t * (c[3].y - 2 * c[2].y + c[1].y)),
   };
 }
 
@@ -58,7 +58,7 @@ export function split(c: Cubic, t: number): [Cubic, Cubic] {
   const mid = lerp(p012, p123, t);
   return [
     [c[0], p01, p012, mid],
-    [mid, p123, p23, c[3]]
+    [mid, p123, p23, c[3]],
   ];
 }
 
@@ -116,7 +116,7 @@ function axisExtrema(v0: number, v1: number, v2: number, v3: number): number[] {
 export function extrema(c: Cubic): number[] {
   const ts = [
     ...axisExtrema(c[0].x, c[1].x, c[2].x, c[3].x),
-    ...axisExtrema(c[0].y, c[1].y, c[2].y, c[3].y)
+    ...axisExtrema(c[0].y, c[1].y, c[2].y, c[3].y),
   ];
   ts.sort((a, b) => a - b);
   return ts.filter((t, i) => i === 0 || t - ts[i - 1] > 1e-12);
@@ -135,7 +135,7 @@ export function hullBounds(c: Cubic): Box {
     minX: Math.min(c[0].x, c[1].x, c[2].x, c[3].x),
     minY: Math.min(c[0].y, c[1].y, c[2].y, c[3].y),
     maxX: Math.max(c[0].x, c[1].x, c[2].x, c[3].x),
-    maxY: Math.max(c[0].y, c[1].y, c[2].y, c[3].y)
+    maxY: Math.max(c[0].y, c[1].y, c[2].y, c[3].y),
   };
 }
 

@@ -1,6 +1,6 @@
-import { type Cubic, evaluate, project } from './cubic.js';
-import { type Point, distance } from './geom.js';
-import type { Tolerances } from './tolerance.js';
+import { type Cubic, evaluate, project } from "./cubic.js";
+import { type Point, distance } from "./geom.js";
+import type { Tolerances } from "./tolerance.js";
 
 /** a(t) for t in [a0, a1] traces the same points as b(t) for t in [b0, b1]. */
 export interface Overlap {

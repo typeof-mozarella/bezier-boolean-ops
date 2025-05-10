@@ -5,10 +5,10 @@ import {
   flatness,
   hullBounds,
   secondDerivative,
-  split
-} from './cubic.js';
-import { type Point, boxSize, boxesOverlap, cross, distance, dot, lerp, sub } from './geom.js';
-import type { Tolerances } from './tolerance.js';
+  split,
+} from "./cubic.js";
+import { type Point, boxSize, boxesOverlap, cross, distance, dot, lerp, sub } from "./geom.js";
+import type { Tolerances } from "./tolerance.js";
 
 export interface Hit {
   /** Parameter on the first curve. */
@@ -40,7 +40,7 @@ export function segmentApproach(
   p0: Point,
   p1: Point,
   q0: Point,
-  q1: Point
+  q1: Point,
 ): { s: number; u: number; dist: number } {
   const d1 = sub(p1, p0);
   const d2 = sub(q1, q0);
@@ -76,7 +76,7 @@ export function refine(
   a: Cubic,
   b: Cubic,
   s: number,
-  u: number
+  u: number,
 ): { s: number; u: number; dist: number } {
   let best = { s, u, dist: distance(evaluate(a, s), evaluate(b, u)) };
   for (let iter = 0; iter < 32 && best.dist > 0; iter++) {
@@ -115,7 +115,7 @@ export function refine(
 function subdivide(a: Cubic, b: Cubic, tol: Tolerances): Array<[number, number]> {
   const out: Array<[number, number]> = [];
   const stack: Array<[Piece, Piece, number]> = [
-    [{ c: a, t0: 0, t1: 1 }, { c: b, t0: 0, t1: 1 }, 0]
+    [{ c: a, t0: 0, t1: 1 }, { c: b, t0: 0, t1: 1 }, 0],
   ];
   let steps = 0;
   while (stack.length > 0) {

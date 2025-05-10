@@ -1,10 +1,10 @@
-import type { FillRule, Path } from '../path.js';
-import { type Tolerances, resolveTolerances } from '../tolerance.js';
-import { type BooleanOp, classify } from './classify.js';
-import { buildGraph } from './graph.js';
-import { rebuild } from './rebuild.js';
+import type { FillRule, Path } from "../path.js";
+import { type Tolerances, resolveTolerances } from "../tolerance.js";
+import { type BooleanOp, classify } from "./classify.js";
+import { buildGraph } from "./graph.js";
+import { rebuild } from "./rebuild.js";
 
-export type { BooleanOp } from './classify.js';
+export type { BooleanOp } from "./classify.js";
 
 export interface BooleanOptions {
   /** Fill rule of both operands. Default 'nonzero'. */
@@ -19,14 +19,15 @@ export interface BooleanOptions {
  */
 export function booleanOp(op: BooleanOp, a: Path, b: Path, options: BooleanOptions = {}): Path {
   const tol = resolveTolerances(options.tolerance);
-  const rule = options.fillRule ?? 'nonzero';
+  const rule = options.fillRule ?? "nonzero";
   const graph = buildGraph(a, b, tol);
   return rebuild(graph, classify(graph, op, rule, rule).keep);
 }
 
-export const union = (a: Path, b: Path, options?: BooleanOptions) => booleanOp('union', a, b, options);
+export const union = (a: Path, b: Path, options?: BooleanOptions) =>
+  booleanOp("union", a, b, options);
 export const intersection = (a: Path, b: Path, options?: BooleanOptions) =>
-  booleanOp('intersection', a, b, options);
+  booleanOp("intersection", a, b, options);
 export const difference = (a: Path, b: Path, options?: BooleanOptions) =>
-  booleanOp('difference', a, b, options);
-export const xor = (a: Path, b: Path, options?: BooleanOptions) => booleanOp('xor', a, b, options);
+  booleanOp("difference", a, b, options);
+export const xor = (a: Path, b: Path, options?: BooleanOptions) => booleanOp("xor", a, b, options);

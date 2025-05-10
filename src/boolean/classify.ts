@@ -1,10 +1,10 @@
-import { derivative, evaluate } from '../cubic.js';
-import { length, normalize, perp, sub } from '../geom.js';
-import type { FillRule } from '../path.js';
-import { isInside, rayCrossings } from '../winding.js';
-import type { Graph } from './graph.js';
+import { derivative, evaluate } from "../cubic.js";
+import { length, normalize, perp, sub } from "../geom.js";
+import type { FillRule } from "../path.js";
+import { isInside, rayCrossings } from "../winding.js";
+import type { Graph } from "./graph.js";
 
-export type BooleanOp = 'union' | 'intersection' | 'difference' | 'xor';
+export type BooleanOp = "union" | "intersection" | "difference" | "xor";
 
 export interface GroupWinding {
   /** Winding numbers of operand A and B, left and right of the representative edge. */
@@ -22,7 +22,7 @@ const OPS: Record<BooleanOp, (a: boolean, b: boolean) => boolean> = {
   union: (a, b) => a || b,
   intersection: (a, b) => a && b,
   difference: (a, b) => a && !b,
-  xor: (a, b) => a !== b
+  xor: (a, b) => a !== b,
 };
 
 /**
@@ -37,7 +37,7 @@ export function classify(
   graph: Graph,
   op: BooleanOp,
   fillA: FillRule,
-  fillB: FillRule
+  fillB: FillRule,
 ): Classification {
   const { edges, groups } = graph;
   const winding: GroupWinding[] = [];

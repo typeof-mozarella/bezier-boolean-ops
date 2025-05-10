@@ -22,7 +22,7 @@ export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.
 
 export const lerp = (a: Point, b: Point, t: number): Point => ({
   x: a.x + (b.x - a.x) * t,
-  y: a.y + (b.y - a.y) * t
+  y: a.y + (b.y - a.y) * t,
 });
 
 /** Rotates by +90 degrees (counter-clockwise with the y axis pointing up). */
@@ -42,7 +42,7 @@ export function extendBox(b: Box, p: Point): Box {
     minX: Math.min(b.minX, p.x),
     minY: Math.min(b.minY, p.y),
     maxX: Math.max(b.maxX, p.x),
-    maxY: Math.max(b.maxY, p.y)
+    maxY: Math.max(b.maxY, p.y),
   };
 }
 
@@ -51,7 +51,7 @@ export function unionBox(a: Box, b: Box): Box {
     minX: Math.min(a.minX, b.minX),
     minY: Math.min(a.minY, b.minY),
     maxX: Math.max(a.maxX, b.maxX),
-    maxY: Math.max(a.maxY, b.maxY)
+    maxY: Math.max(a.maxY, b.maxY),
   };
 }
 

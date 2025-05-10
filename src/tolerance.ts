@@ -13,7 +13,7 @@ export interface Tolerances {
 export const defaultTolerances: Readonly<Tolerances> = {
   point: 1e-7,
   intersection: 1e-9,
-  overlap: 1e-7
+  overlap: 1e-7,
 };
 
 export function resolveTolerances(t?: Partial<Tolerances>): Tolerances {

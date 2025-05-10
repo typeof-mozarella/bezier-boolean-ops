@@ -1,7 +1,7 @@
-import { type Cubic, evaluate, hullBounds, reverse } from '../cubic.js';
-import { type Point, boxSize, cross, dot, length, sub } from '../geom.js';
-import type { Path } from '../path.js';
-import type { Graph } from './graph.js';
+import { type Cubic, evaluate, hullBounds, reverse } from "../cubic.js";
+import { type Point, boxSize, cross, dot, length, sub } from "../geom.js";
+import type { Path } from "../path.js";
+import type { Graph } from "./graph.js";
 
 interface Directed {
   curve: Cubic;

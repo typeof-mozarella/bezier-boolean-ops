@@ -1,5 +1,5 @@
-import { type Cubic, lineCubic, reverse, segmentArea } from './cubic.js';
-import type { Point } from './geom.js';
+import { type Cubic, lineCubic, reverse, segmentArea } from "./cubic.js";
+import type { Point } from "./geom.js";
 
 /** A closed contour: segment i ends where segment i + 1 starts, the last one ends at the first. */
 export type Contour = Cubic[];
@@ -7,7 +7,7 @@ export type Contour = Cubic[];
 /** Any number of contours, filled together under a fill rule. */
 export type Path = Contour[];
 
-export type FillRule = 'nonzero' | 'evenodd';
+export type FillRule = "nonzero" | "evenodd";
 
 /**
  * Signed area. Positive when the contour turns counter-clockwise with the y axis up,

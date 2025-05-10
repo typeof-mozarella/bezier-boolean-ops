@@ -1,6 +1,6 @@
-import { type Cubic, quadraticRoots } from './cubic.js';
-import type { Point } from './geom.js';
-import type { FillRule, Path } from './path.js';
+import { type Cubic, quadraticRoots } from "./cubic.js";
+import type { Point } from "./geom.js";
+import type { FillRule, Path } from "./path.js";
 
 function bernstein(v: readonly number[], t: number): number {
   const mt = 1 - t;
@@ -66,9 +66,9 @@ export function windingNumber(path: Path, p: Point): number {
 }
 
 export function isInside(winding: number, rule: FillRule): boolean {
-  return rule === 'nonzero' ? winding !== 0 : Math.abs(winding) % 2 === 1;
+  return rule === "nonzero" ? winding !== 0 : Math.abs(winding) % 2 === 1;
 }
 
-export function contains(path: Path, p: Point, rule: FillRule = 'nonzero'): boolean {
+export function contains(path: Path, p: Point, rule: FillRule = "nonzero"): boolean {
   return isInside(windingNumber(path, p), rule);
 }

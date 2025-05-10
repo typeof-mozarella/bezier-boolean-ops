@@ -1,13 +1,13 @@
-import { type Cubic, isLineLike, lineCubic, quadCubic } from './cubic.js';
-import type { Point } from './geom.js';
-import type { Contour, Path } from './path.js';
+import { type Cubic, isLineLike, lineCubic, quadCubic } from "./cubic.js";
+import type { Point } from "./geom.js";
+import type { Contour, Path } from "./path.js";
 
 const TOKEN = /([MmLlHhVvCcSsQqTtZzAa])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
 
 export class PathSyntaxError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'PathSyntaxError';
+    this.name = "PathSyntaxError";
   }
 }
 
@@ -26,7 +26,7 @@ export function parsePath(d: string): Path {
   let cur: Point = { x: 0, y: 0 };
   let lastCubicCtrl: Point | null = null;
   let lastQuadCtrl: Point | null = null;
-  let cmd = '';
+  let cmd = "";
   let i = 0;
 
   const finish = () => {
@@ -53,7 +53,7 @@ export function parsePath(d: string): Path {
 
   while (i < tokens.length) {
     const t = tokens[i];
-    if (typeof t === 'string') {
+    if (typeof t === "string") {
       cmd = t;
       i++;
     }
@@ -61,27 +61,27 @@ export function parsePath(d: string): Path {
     let cubicCtrl: Point | null = null;
     let quadCtrl: Point | null = null;
     switch (cmd.toUpperCase()) {
-      case 'M': {
+      case "M": {
         finish();
         cur = start = pt(rel);
         // further coordinate pairs are implicit linetos
-        cmd = rel ? 'l' : 'L';
+        cmd = rel ? "l" : "L";
         break;
       }
-      case 'L':
+      case "L":
         push(lineCubic(cur, pt(rel)));
         break;
-      case 'H': {
+      case "H": {
         const x = num();
         push(lineCubic(cur, { x: rel ? cur.x + x : x, y: cur.y }));
         break;
       }
-      case 'V': {
+      case "V": {
         const y = num();
         push(lineCubic(cur, { x: cur.x, y: rel ? cur.y + y : y }));
         break;
       }
-      case 'C': {
+      case "C": {
         const p1 = pt(rel);
         const p2 = pt(rel);
         const p3 = pt(rel);
@@ -89,7 +89,7 @@ export function parsePath(d: string): Path {
         cubicCtrl = p2;
         break;
       }
-      case 'S': {
+      case "S": {
         const p1: Point = lastCubicCtrl
           ? { x: 2 * cur.x - lastCubicCtrl.x, y: 2 * cur.y - lastCubicCtrl.y }
           : cur;
@@ -99,14 +99,14 @@ export function parsePath(d: string): Path {
         cubicCtrl = p2;
         break;
       }
-      case 'Q': {
+      case "Q": {
         const q = pt(rel);
         const p = pt(rel);
         push(quadCubic(cur, q, p));
         quadCtrl = q;
         break;
       }
-      case 'T': {
+      case "T": {
         const q: Point = lastQuadCtrl
           ? { x: 2 * cur.x - lastQuadCtrl.x, y: 2 * cur.y - lastQuadCtrl.y }
           : cur;
@@ -114,12 +114,12 @@ export function parsePath(d: string): Path {
         quadCtrl = q;
         break;
       }
-      case 'Z':
+      case "Z":
         finish();
         cur = start;
         break;
-      case 'A':
-        throw new PathSyntaxError('arc commands are not supported, convert them to curves first');
+      case "A":
+        throw new PathSyntaxError("arc commands are not supported, convert them to curves first");
       default:
         throw new PathSyntaxError(`unknown command "${cmd}"`);
     }
@@ -137,7 +137,7 @@ export interface FormatOptions {
 
 function fmt(v: number, precision: number): string {
   const s = Number(v.toFixed(precision)).toString();
-  return s === '-0' ? '0' : s;
+  return s === "-0" ? "0" : s;
 }
 
 /** Serialises a path as SVG path data. Straight segments are written as L. */
@@ -154,7 +154,7 @@ export function toPathData(path: Path, options: FormatOptions = {}): string {
       if (line && i === contour.length - 1) return;
       parts.push(line ? `L${xy(c[3])}` : `C${xy(c[1])} ${xy(c[2])} ${xy(c[3])}`);
     });
-    parts.push('Z');
+    parts.push("Z");
   }
-  return parts.join('');
+  return parts.join("");
 }

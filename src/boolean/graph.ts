@@ -6,13 +6,13 @@ import {
   isPointLike,
   lineCubic,
   project,
-  subCurve
-} from '../cubic.js';
-import { type Point, add, boxesOverlap, distance, dot, sub } from '../geom.js';
-import { intersectCubics } from '../intersect.js';
-import { findOverlap } from '../overlap.js';
-import type { Path } from '../path.js';
-import type { Tolerances } from '../tolerance.js';
+  subCurve,
+} from "../cubic.js";
+import { type Point, add, boxesOverlap, distance, dot, sub } from "../geom.js";
+import { intersectCubics } from "../intersect.js";
+import { findOverlap } from "../overlap.js";
+import type { Path } from "../path.js";
+import type { Tolerances } from "../tolerance.js";
 
 export type Operand = 0 | 1;
 
@@ -113,7 +113,7 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
     const stops = [
       { t: 0, v: pool.get(seg.curve[0]) },
       ...seg.cuts.filter((c) => c.t > 0 && c.t < 1).map((c) => ({ t: c.t, v: pool.get(c.p) })),
-      { t: 1, v: pool.get(seg.curve[3]) }
+      { t: 1, v: pool.get(seg.curve[3]) },
     ];
     stops.sort((x, y) => x.t - y.t);
     let prev = stops[0];
@@ -129,7 +129,7 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
         to: next.v.id,
         operand: seg.operand,
         group: -1,
-        dir: 1
+        dir: 1,
       });
       prev = next;
     }
