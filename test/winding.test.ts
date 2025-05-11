@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parsePath } from "../src/svg.js";
-import { contains, windingNumber } from "../src/winding.js";
+import { contains, rayCrossings, windingNumber } from "../src/winding.js";
+import { lineCubic } from "../src/cubic.js";
 
 describe("windingNumber", () => {
   it("is +1 inside a positively oriented square, 0 outside", () => {
@@ -36,5 +37,13 @@ describe("fill rules", () => {
   it("evenodd leaves it empty", () => {
     expect(contains(star, { x: 50, y: 50 }, "evenodd")).toBe(false);
     expect(contains(star, { x: 50, y: 10 }, "evenodd")).toBe(true);
+  });
+});
+
+describe("rayCrossings", () => {
+  it("skips crossings closer than minS", () => {
+    const l = lineCubic({ x: 1, y: -1 }, { x: 1, y: 1 });
+    expect(rayCrossings(l, { x: 0, y: 0 }, { x: 1, y: 0 })).toBe(1);
+    expect(rayCrossings(l, { x: 0, y: 0 }, { x: 1, y: 0 }, 2)).toBe(0);
   });
 });

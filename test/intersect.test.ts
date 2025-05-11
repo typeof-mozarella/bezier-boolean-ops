@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Cubic, evaluate, lineCubic } from "../src/cubic.js";
 import { distance } from "../src/geom.js";
-import { intersectCubics } from "../src/intersect.js";
+import { intersectCubics, selfIntersection } from "../src/intersect.js";
 import { findOverlap } from "../src/overlap.js";
 import { defaultTolerances as tol } from "../src/tolerance.js";
 
@@ -60,6 +60,20 @@ describe("intersectCubics", () => {
   it("snaps hits at endpoints to exactly 0 and 1", () => {
     const hits = intersectCubics(lineCubic(P(0, 0), P(10, 0)), lineCubic(P(10, 0), P(10, 10)), tol);
     expect(hits).toEqual([{ t1: 1, t2: 0, point: P(10, 0) }]);
+  });
+});
+
+describe("selfIntersection", () => {
+  it("finds the loop", () => {
+    const loop: Cubic = [P(0, 0), P(30, 30), P(-20, 30), P(10, 0)];
+    const r = selfIntersection(loop, tol);
+    expect(r).not.toBeNull();
+    const [s, t] = r!;
+    expect(distance(evaluate(loop, s), evaluate(loop, t))).toBeLessThan(1e-9);
+  });
+
+  it("returns null for simple curves", () => {
+    expect(selfIntersection([P(0, 0), P(10, 20), P(30, -10), P(40, 10)], tol)).toBeNull();
   });
 });
 
