@@ -1,6 +1,7 @@
 import { derivative, evaluate } from "../cubic.js";
 import { length, normalize, perp, sub } from "../geom.js";
 import type { FillRule } from "../path.js";
+import type { Tolerances } from "../tolerance.js";
 import { isInside, rayCrossings } from "../winding.js";
 import type { Graph } from "./graph.js";
 
@@ -28,16 +29,17 @@ const OPS: Record<BooleanOp, (a: boolean, b: boolean) => boolean> = {
 /**
  * Winding of both operands on each side of every edge group.
  *
- * A ray is cast from the edge midpoint along the left normal, skipping the edges of the
- * group itself: that counts everything strictly to the left. The right side differs only
- * by the group's own crossings, so it follows without a second ray and without picking
- * an offset distance.
+ * A ray is cast from the edge midpoint along the left normal. Skipping the crossing at
+ * the midpoint itself (the group's own edges pass through it) counts everything strictly
+ * to the left. The right side differs only by those skipped crossings, so it follows
+ * without a second ray and without picking an offset distance.
  */
 export function classify(
   graph: Graph,
   op: BooleanOp,
   fillA: FillRule,
   fillB: FillRule,
+  tol: Tolerances,
 ): Classification {
   const { edges, groups } = graph;
   const winding: GroupWinding[] = [];
@@ -53,8 +55,10 @@ export function classify(
 
     const left = [0, 0];
     for (const e of edges) {
-      if (e.group === g) continue;
-      left[e.operand] += rayCrossings(e.curve, m, n);
+      // members of the group cross at (or within the overlap tolerance of) m; a curved
+      // edge can still meet its own normal ray further out, so only that crossing is skipped
+      const skip = e.group === g ? 2 * tol.overlap : 0;
+      left[e.operand] += rayCrossings(e.curve, m, n, skip);
     }
     const right = [left[0], left[1]];
     for (const id of groups[g]) {

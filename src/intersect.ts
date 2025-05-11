@@ -2,10 +2,12 @@ import {
   type Cubic,
   derivative,
   evaluate,
+  extrema,
   flatness,
   hullBounds,
   secondDerivative,
   split,
+  subCurve,
 } from "./cubic.js";
 import { type Point, boxSize, boxesOverlap, cross, distance, dot, lerp, sub } from "./geom.js";
 import type { Tolerances } from "./tolerance.js";
@@ -196,4 +198,27 @@ export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
     out.push(h);
   }
   return out.map(({ t1, t2, point }) => ({ t1, t2, point }));
+}
+
+/**
+ * The self-intersection of a cubic, as two parameters s < t with B(s) = B(t), or null.
+ * A cubic has at most one. Pieces between x/y extrema are monotone and cannot cross
+ * themselves, so it is enough to intersect those pieces with each other.
+ */
+export function selfIntersection(c: Cubic, tol: Tolerances): [number, number] | null {
+  const ts = [0, ...extrema(c), 1];
+  if (ts.length < 4) return null;
+  const pieces = ts.slice(0, -1).map((t, i) => subCurve(c, t, ts[i + 1]));
+  for (let i = 0; i < pieces.length; i++) {
+    for (let j = i + 1; j < pieces.length; j++) {
+      for (const h of intersectCubics(pieces[i], pieces[j], tol)) {
+        if (j === i + 1 && h.t1 === 1 && h.t2 === 0) continue;
+        const s = mix(ts[i], ts[i + 1], h.t1);
+        const t = mix(ts[j], ts[j + 1], h.t2);
+        if (distance(evaluate(c, s), evaluate(c, (s + t) / 2)) <= tol.point) continue;
+        return [s, t];
+      }
+    }
+  }
+  return null;
 }

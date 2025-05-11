@@ -21,7 +21,7 @@ export function booleanOp(op: BooleanOp, a: Path, b: Path, options: BooleanOptio
   const tol = resolveTolerances(options.tolerance);
   const rule = options.fillRule ?? "nonzero";
   const graph = buildGraph(a, b, tol);
-  return rebuild(graph, classify(graph, op, rule, rule).keep);
+  return rebuild(graph, classify(graph, op, rule, rule, tol).keep);
 }
 
 export const union = (a: Path, b: Path, options?: BooleanOptions) =>

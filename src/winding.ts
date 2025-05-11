@@ -8,8 +8,9 @@ function bernstein(v: readonly number[], t: number): number {
 }
 
 /**
- * Signed number of crossings between the curve and the open ray p + s * dir, s > 0.
- * Crossings in the counter-clockwise sense around p count +1.
+ * Signed number of crossings between the curve and the open ray p + s * dir, s > minS.
+ * Crossings in the counter-clockwise sense around p count +1. `dir` must be a unit vector
+ * when minS is not zero.
  *
  * The curve is cut into pieces that are monotone across the ray, and each piece is
  * counted with a half-open rule (it crosses when one end is <= 0 and the other > 0).
@@ -17,7 +18,7 @@ function bernstein(v: readonly number[], t: number): number {
  * through a vertex is counted exactly once and a ray that only grazes a vertex is not
  * counted at all.
  */
-export function rayCrossings(c: Cubic, p: Point, dir: Point): number {
+export function rayCrossings(c: Cubic, p: Point, dir: Point, minS = 0): number {
   const xs = [0, 0, 0, 0];
   const ys = [0, 0, 0, 0];
   for (let i = 0; i < 4; i++) {
@@ -26,7 +27,7 @@ export function rayCrossings(c: Cubic, p: Point, dir: Point): number {
     xs[i] = dx * dir.x + dy * dir.y;
     ys[i] = dir.x * dy - dir.y * dx;
   }
-  if (Math.max(xs[0], xs[1], xs[2], xs[3]) <= 0) return 0;
+  if (Math.max(xs[0], xs[1], xs[2], xs[3]) <= minS) return 0;
   if (Math.min(ys[0], ys[1], ys[2], ys[3]) > 0) return 0;
   if (Math.max(ys[0], ys[1], ys[2], ys[3]) <= 0) return 0;
 
@@ -52,7 +53,7 @@ export function rayCrossings(c: Cubic, p: Point, dir: Point): number {
       else hi = mid;
     }
     const t = lo === ts[i] ? lo : hi === ts[i + 1] ? hi : (lo + hi) / 2;
-    if (bernstein(xs, t) > 0) w += sign;
+    if (bernstein(xs, t) > minS) w += sign;
   }
   return w;
 }

@@ -8,8 +8,8 @@ import {
   project,
   subCurve,
 } from "../cubic.js";
-import { type Point, add, boxesOverlap, distance, dot, sub } from "../geom.js";
-import { intersectCubics } from "../intersect.js";
+import { type Point, add, boxesOverlap, distance, dot, lerp, sub } from "../geom.js";
+import { intersectCubics, selfIntersection } from "../intersect.js";
 import { findOverlap } from "../overlap.js";
 import type { Path } from "../path.js";
 import type { Tolerances } from "../tolerance.js";
@@ -70,7 +70,27 @@ function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]) {
     if (distance(start, end) > tol.point) curves.push(lineCubic(end, start));
     for (const curve of curves) {
       if (isPointLike(curve, tol.point)) continue;
-      out.push({ curve, operand, cuts: [] });
+      // a cubic crosses itself at most once; cut the loop off as its own piece
+      const loop = selfIntersection(curve, tol);
+      if (!loop) {
+        out.push({ curve, operand, cuts: [] });
+        continue;
+      }
+      const x = lerp(evaluate(curve, loop[0]), evaluate(curve, loop[1]), 0.5);
+      const pieces: Array<[number, number]> = [
+        [0, loop[0]],
+        [loop[0], loop[1]],
+        [loop[1], 1],
+      ];
+      for (const [t0, t1] of pieces) {
+        const p = subCurve(curve, t0, t1);
+        // both ends of the loop must land on the same vertex
+        out.push({
+          curve: [t0 === 0 ? p[0] : x, p[1], p[2], t1 === 1 ? p[3] : x],
+          operand,
+          cuts: [],
+        });
+      }
     }
   }
 }
