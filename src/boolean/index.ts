@@ -31,3 +31,12 @@ export const intersection = (a: Path, b: Path, options?: BooleanOptions) =>
 export const difference = (a: Path, b: Path, options?: BooleanOptions) =>
   booleanOp("difference", a, b, options);
 export const xor = (a: Path, b: Path, options?: BooleanOptions) => booleanOp("xor", a, b, options);
+
+/** Resolves self-intersections and overlaps of one path under its fill rule. */
+export function simplify(
+  path: Path,
+  fillRule: FillRule = "nonzero",
+  tolerance?: Partial<Tolerances>,
+): Path {
+  return booleanOp("union", path, [], { fillRule, tolerance });
+}

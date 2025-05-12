@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { booleanOp, difference, intersection, union, xor } from "../src/boolean/index.js";
+import { difference, intersection, simplify, union, xor } from "../src/boolean/index.js";
 import { area, contourArea, reversePath } from "../src/path.js";
 import { circle, rect } from "../src/shapes.js";
 import { parsePath, toPathData } from "../src/svg.js";
@@ -113,7 +113,7 @@ describe("shared edges", () => {
 describe("self-intersecting input", () => {
   it("a looping cubic keeps both lobes under nonzero", () => {
     const p = parsePath("M0 0 C 30 30 -20 30 10 0 Z");
-    const r = booleanOp("union", p, []);
+    const r = simplify(p);
     expect(r).toHaveLength(2);
     // the lobes wind in opposite directions, so the input area is their difference
     expect(area(r)).toBeGreaterThan(Math.abs(area(p)));
@@ -122,9 +122,10 @@ describe("self-intersecting input", () => {
 
   it("pentagram under both fill rules", () => {
     const star = parsePath("M50 0 L79 90 L2 35 L98 35 L21 90 Z");
-    const nz = booleanOp("union", star, [], { fillRule: "nonzero" });
-    const eo = booleanOp("union", star, [], { fillRule: "evenodd" });
+    const nz = simplify(star, "nonzero");
+    const eo = simplify(star, "evenodd");
     expect(nz).toHaveLength(1);
     expect(eo).toHaveLength(5);
+    expect(area(nz)).toBeGreaterThan(area(eo));
   });
 });

@@ -23,6 +23,7 @@ export {
   intersection,
   difference,
   xor,
+  simplify,
   type BooleanOp,
   type BooleanOptions,
 } from "./boolean/index.js";
