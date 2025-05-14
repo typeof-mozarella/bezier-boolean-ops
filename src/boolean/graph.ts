@@ -33,11 +33,17 @@ export interface Edge {
   dir: 1 | -1;
 }
 
+export interface Intersection {
+  point: Point;
+  kind: "crossing" | "overlap" | "self";
+}
+
 export interface Graph {
   vertices: Vertex[];
   edges: Edge[];
   /** group id -> member edge ids; the first member is the representative. */
   groups: number[][];
+  intersections: Intersection[];
 }
 
 /** Merges points closer than eps into one vertex. */
@@ -61,7 +67,7 @@ interface Seg {
   cuts: Array<{ t: number; p: Point }>;
 }
 
-function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]) {
+function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[], marks: Intersection[]) {
   for (const contour of path) {
     if (contour.length === 0) continue;
     const curves = [...contour];
@@ -77,6 +83,7 @@ function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]) {
         continue;
       }
       const x = lerp(evaluate(curve, loop[0]), evaluate(curve, loop[1]), 0.5);
+      marks.push({ point: x, kind: "self" });
       const pieces: Array<[number, number]> = [
         [0, loop[0]],
         [loop[0], loop[1]],
@@ -105,8 +112,9 @@ function pin(c: Cubic, p0: Point, p3: Point): Cubic {
 /** Cuts both paths at all their intersections into edges between shared vertices. */
 export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   const segs: Seg[] = [];
-  collect(a, 0, tol, segs);
-  collect(b, 1, tol, segs);
+  const intersections: Intersection[] = [];
+  collect(a, 0, tol, segs, intersections);
+  collect(b, 1, tol, segs, intersections);
 
   const boxes = segs.map((s) => hullBounds(s.curve));
   for (let i = 0; i < segs.length; i++) {
@@ -118,11 +126,14 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
       if (ov) {
         si.cuts.push({ t: ov.a0, p: ov.p0 }, { t: ov.a1, p: ov.p1 });
         sj.cuts.push({ t: ov.b0, p: ov.p0 }, { t: ov.b1, p: ov.p1 });
+        intersections.push({ point: ov.p0, kind: "overlap" }, { point: ov.p1, kind: "overlap" });
         continue;
       }
       for (const h of intersectCubics(si.curve, sj.curve, tol)) {
         si.cuts.push({ t: h.t1, p: h.point });
         sj.cuts.push({ t: h.t2, p: h.point });
+        const atEnds = (h.t1 === 0 || h.t1 === 1) && (h.t2 === 0 || h.t2 === 1);
+        if (!atEnds) intersections.push({ point: h.point, kind: "crossing" });
       }
     }
   }
@@ -155,7 +166,7 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
     }
   }
   const groups = groupCoincident(edges, tol);
-  return { vertices: pool.vertices, edges, groups };
+  return { vertices: pool.vertices, edges, groups, intersections };
 }
 
 /**

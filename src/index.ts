@@ -19,6 +19,7 @@ export { windingNumber, contains } from "./winding.js";
 export { type Tolerances, defaultTolerances } from "./tolerance.js";
 export {
   booleanOp,
+  booleanTrace,
   union,
   intersection,
   difference,
@@ -26,4 +27,6 @@ export {
   simplify,
   type BooleanOp,
   type BooleanOptions,
+  type BooleanTrace,
+  type TraceEdge,
 } from "./boolean/index.js";

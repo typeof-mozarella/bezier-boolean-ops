@@ -1,15 +1,43 @@
+import type { Cubic } from "../cubic.js";
+import type { Point } from "../geom.js";
 import type { FillRule, Path } from "../path.js";
 import { type Tolerances, resolveTolerances } from "../tolerance.js";
-import { type BooleanOp, classify } from "./classify.js";
-import { buildGraph } from "./graph.js";
+import { type BooleanOp, type GroupWinding, classify } from "./classify.js";
+import { type Intersection, buildGraph } from "./graph.js";
 import { rebuild } from "./rebuild.js";
 
 export type { BooleanOp } from "./classify.js";
 
 export interface BooleanOptions {
-  /** Fill rule of both operands. Default 'nonzero'. */
+  /** Fill rule of both operands. Default "nonzero". */
   fillRule?: FillRule;
   tolerance?: Partial<Tolerances>;
+}
+
+export interface TraceEdge {
+  curve: Cubic;
+  /** Which operand(s) the edge belongs to; "AB" for coincident edges of both. */
+  owner: "A" | "B" | "AB";
+  winding: GroupWinding;
+  kept: boolean;
+  /** Kept with the opposite direction (the result is on its right side). */
+  reversed: boolean;
+}
+
+export interface BooleanTrace {
+  intersections: Intersection[];
+  vertices: Point[];
+  edges: TraceEdge[];
+  result: Path;
+}
+
+function run(op: BooleanOp, a: Path, b: Path, options: BooleanOptions) {
+  const tol = resolveTolerances(options.tolerance);
+  const rule = options.fillRule ?? "nonzero";
+  const graph = buildGraph(a, b, tol);
+  const { winding, keep } = classify(graph, op, rule, rule, tol);
+  const result = rebuild(graph, keep);
+  return { graph, winding, keep, result };
 }
 
 /**
@@ -18,10 +46,33 @@ export interface BooleanOptions {
  * same under either fill rule.
  */
 export function booleanOp(op: BooleanOp, a: Path, b: Path, options: BooleanOptions = {}): Path {
-  const tol = resolveTolerances(options.tolerance);
-  const rule = options.fillRule ?? "nonzero";
-  const graph = buildGraph(a, b, tol);
-  return rebuild(graph, classify(graph, op, rule, rule, tol).keep);
+  return run(op, a, b, options).result;
+}
+
+/** Same as booleanOp, plus the intermediate steps for debugging and visualisation. */
+export function booleanTrace(
+  op: BooleanOp,
+  a: Path,
+  b: Path,
+  options: BooleanOptions = {},
+): BooleanTrace {
+  const { graph, winding, keep, result } = run(op, a, b, options);
+  const edges: TraceEdge[] = graph.groups.map((members, g) => {
+    const owners = new Set(members.map((id) => graph.edges[id].operand));
+    return {
+      curve: graph.edges[members[0]].curve,
+      owner: owners.size === 2 ? "AB" : owners.has(0) ? "A" : "B",
+      winding: winding[g],
+      kept: keep[g] !== 0,
+      reversed: keep[g] === -1,
+    };
+  });
+  return {
+    intersections: graph.intersections,
+    vertices: graph.vertices.map((v) => v.p),
+    edges,
+    result,
+  };
 }
 
 export const union = (a: Path, b: Path, options?: BooleanOptions) =>

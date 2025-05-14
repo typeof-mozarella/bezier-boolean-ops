@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { difference, intersection, simplify, union, xor } from "../src/boolean/index.js";
+import {
+  booleanTrace,
+  difference,
+  intersection,
+  simplify,
+  union,
+  xor,
+} from "../src/boolean/index.js";
 import { area, contourArea, reversePath } from "../src/path.js";
 import { circle, rect } from "../src/shapes.js";
 import { parsePath, toPathData } from "../src/svg.js";
@@ -127,5 +134,25 @@ describe("self-intersecting input", () => {
     expect(nz).toHaveLength(1);
     expect(eo).toHaveLength(5);
     expect(area(nz)).toBeGreaterThan(area(eo));
+  });
+});
+
+describe("trace", () => {
+  it("reports intersections, edges and windings", () => {
+    const t = booleanTrace("union", sqA, sqB);
+    expect(t.intersections.filter((x) => x.kind === "crossing")).toHaveLength(2);
+    expect(t.edges.length).toBe(12);
+    expect(t.edges.filter((e) => e.kept)).toHaveLength(8);
+    for (const e of t.edges) {
+      const inA = e.winding.a.map((w) => w !== 0);
+      const inB = e.winding.b.map((w) => w !== 0);
+      const res = [inA[0] || inB[0], inA[1] || inB[1]];
+      expect(e.kept).toBe(res[0] !== res[1]);
+    }
+  });
+
+  it("labels coincident edges of both operands", () => {
+    const t = booleanTrace("union", [rect(0, 0, 10, 10)], [rect(10, 0, 10, 10)]);
+    expect(t.edges.filter((e) => e.owner === "AB")).toHaveLength(1);
   });
 });
