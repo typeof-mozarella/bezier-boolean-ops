@@ -1,8 +1,9 @@
 /**
- * Absolute tolerances, in the same units as the input coordinates.
+ * Absolute tolerances, in the same units as the input coordinates. The defaults assume
+ * coordinates roughly in the 1..10^4 range (typical SVG/icon artwork).
  */
 export interface Tolerances {
-  /** Points closer than this are the same point. */
+  /** Points closer than this become the same vertex of the planar graph. */
   point: number;
   /** Max distance between two curves for a refined intersection to be accepted. */
   intersection: number;
