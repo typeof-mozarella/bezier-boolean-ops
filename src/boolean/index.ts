@@ -9,8 +9,8 @@ import { rebuild } from "./rebuild.js";
 export type { BooleanOp } from "./classify.js";
 
 export interface BooleanOptions {
-  /** Fill rule of both operands. Default "nonzero". */
-  fillRule?: FillRule;
+  /** Fill rule of both operands, or of A and B separately. Default "nonzero". */
+  fillRule?: FillRule | { a: FillRule; b: FillRule };
   tolerance?: Partial<Tolerances>;
 }
 
@@ -31,11 +31,16 @@ export interface BooleanTrace {
   result: Path;
 }
 
+function fillRules(o: BooleanOptions): [FillRule, FillRule] {
+  const f = o.fillRule ?? "nonzero";
+  return typeof f === "string" ? [f, f] : [f.a, f.b];
+}
+
 function run(op: BooleanOp, a: Path, b: Path, options: BooleanOptions) {
   const tol = resolveTolerances(options.tolerance);
-  const rule = options.fillRule ?? "nonzero";
+  const [fillA, fillB] = fillRules(options);
   const graph = buildGraph(a, b, tol);
-  const { winding, keep } = classify(graph, op, rule, rule, tol);
+  const { winding, keep } = classify(graph, op, fillA, fillB, tol);
   const result = rebuild(graph, keep);
   return { graph, winding, keep, result };
 }

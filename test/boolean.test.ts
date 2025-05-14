@@ -135,6 +135,14 @@ describe("self-intersecting input", () => {
     expect(eo).toHaveLength(5);
     expect(area(nz)).toBeGreaterThan(area(eo));
   });
+
+  it("fill rule can differ per operand", () => {
+    const star = parsePath("M50 0 L79 90 L2 35 L98 35 L21 90 Z");
+    const sq = [rect(40, 40, 20, 20)];
+    const both = area(union(star, sq, { fillRule: "nonzero" }));
+    const mixed = area(union(star, sq, { fillRule: { a: "evenodd", b: "nonzero" } }));
+    expect(mixed).toBeLessThan(both);
+  });
 });
 
 describe("trace", () => {
