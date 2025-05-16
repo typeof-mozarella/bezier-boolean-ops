@@ -1,0 +1,112 @@
+import type { BooleanTrace, Box, Path, TraceEdge } from "../../src/index.js";
+import { derivative, evaluate, toPathData } from "../../src/index.js";
+
+export interface Layers {
+  inputs: boolean;
+  result: boolean;
+  edges: boolean;
+  intersections: boolean;
+}
+
+interface Props {
+  a: Path;
+  b: Path;
+  trace: BooleanTrace | null;
+  bounds: Box;
+  layers: Layers;
+}
+
+const OWNER_COLOR: Record<TraceEdge["owner"], string> = {
+  A: "#2563eb",
+  B: "#ea580c",
+  AB: "#7c3aed",
+};
+
+const MARK_COLOR = { crossing: "#dc2626", overlap: "#7c3aed", self: "#0d9488" };
+
+function edgeD(e: TraceEdge): string {
+  const [p0, p1, p2, p3] = e.curve;
+  return `M${p0.x} ${p0.y}C${p1.x} ${p1.y} ${p2.x} ${p2.y} ${p3.x} ${p3.y}`;
+}
+
+export function Scene({ a, b, trace, bounds, layers }: Props) {
+  const size = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 1e-9);
+  const pad = size * 0.08;
+  const view = {
+    x: bounds.minX - pad,
+    y: bounds.minY - pad,
+    w: bounds.maxX - bounds.minX + 2 * pad,
+    h: bounds.maxY - bounds.minY + 2 * pad,
+  };
+  // stroke widths and marker sizes in user units, about one screen pixel
+  const unit = Math.max(view.w, view.h) / 600;
+
+  return (
+    <svg className="scene" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
+      <defs>
+        <marker
+          id="arrow"
+          viewBox="0 0 10 10"
+          refX="5"
+          refY="5"
+          markerWidth="4"
+          markerHeight="4"
+          orient="auto"
+        >
+          <path d="M0 0L10 5L0 10z" fill="context-stroke" />
+        </marker>
+      </defs>
+
+      {layers.inputs && (
+        <g strokeWidth={unit} strokeDasharray={`${4 * unit} ${3 * unit}`}>
+          <path d={toPathData(a)} fill={OWNER_COLOR.A} fillOpacity={0.08} stroke={OWNER_COLOR.A} />
+          <path d={toPathData(b)} fill={OWNER_COLOR.B} fillOpacity={0.08} stroke={OWNER_COLOR.B} />
+        </g>
+      )}
+
+      {layers.result && trace && (
+        <path d={toPathData(trace.result)} fill="#16a34a" fillOpacity={0.3} stroke="none" />
+      )}
+
+      {layers.edges &&
+        trace?.edges.map((e, i) => {
+          const mid = evaluate(e.curve, 0.5);
+          const t = derivative(e.curve, 0.5);
+          const dir = e.reversed ? -1 : 1;
+          const tip = { x: mid.x + dir * t.x * 1e-3, y: mid.y + dir * t.y * 1e-3 };
+          return (
+            <g key={i}>
+              <path
+                d={edgeD(e)}
+                fill="none"
+                stroke={OWNER_COLOR[e.owner]}
+                strokeWidth={(e.kept ? 2.2 : 1) * unit}
+                strokeDasharray={e.kept ? undefined : `${2 * unit} ${2 * unit}`}
+              />
+              {e.kept && (
+                <path
+                  d={`M${mid.x} ${mid.y}L${tip.x} ${tip.y}`}
+                  stroke={OWNER_COLOR[e.owner]}
+                  strokeWidth={2 * unit}
+                  markerEnd="url(#arrow)"
+                />
+              )}
+            </g>
+          );
+        })}
+
+      {layers.intersections &&
+        trace?.intersections.map((x, i) => (
+          <circle
+            key={i}
+            cx={x.point.x}
+            cy={x.point.y}
+            r={4 * unit}
+            fill="none"
+            stroke={MARK_COLOR[x.kind]}
+            strokeWidth={1.5 * unit}
+          />
+        ))}
+    </svg>
+  );
+}
