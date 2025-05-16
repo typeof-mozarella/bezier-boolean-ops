@@ -5,7 +5,9 @@ export interface Layers {
   inputs: boolean;
   result: boolean;
   edges: boolean;
+  winding: boolean;
   intersections: boolean;
+  vertices: boolean;
 }
 
 interface Props {
@@ -94,6 +96,37 @@ export function Scene({ a, b, trace, bounds, layers }: Props) {
             </g>
           );
         })}
+
+      {layers.winding &&
+        trace?.edges.map((e, i) => {
+          const mid = evaluate(e.curve, 0.5);
+          const t = derivative(e.curve, 0.5);
+          const l = Math.hypot(t.x, t.y) || 1;
+          const n = { x: -t.y / l, y: t.x / l };
+          const off = 9 * unit;
+          const label = (side: 0 | 1) => `${e.winding.a[side]}/${e.winding.b[side]}`;
+          return (
+            <g
+              key={i}
+              fontSize={8 * unit}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fill="#334155"
+            >
+              <text x={mid.x + n.x * off} y={mid.y + n.y * off}>
+                {label(0)}
+              </text>
+              <text x={mid.x - n.x * off} y={mid.y - n.y * off}>
+                {label(1)}
+              </text>
+            </g>
+          );
+        })}
+
+      {layers.vertices &&
+        trace?.vertices.map((v, i) => (
+          <circle key={i} cx={v.x} cy={v.y} r={1.5 * unit} fill="#0f172a" />
+        ))}
 
       {layers.intersections &&
         trace?.intersections.map((x, i) => (

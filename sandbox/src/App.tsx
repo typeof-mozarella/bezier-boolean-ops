@@ -20,7 +20,9 @@ export function App() {
     inputs: true,
     result: true,
     edges: true,
+    winding: false,
     intersections: true,
+    vertices: false,
   });
 
   const a = useMemo(() => parse(srcA), [srcA]);
