@@ -1,5 +1,5 @@
-import { type Cubic, lineCubic, reverse, segmentArea } from "./cubic.js";
-import type { Point } from "./geom.js";
+import { type Cubic, bounds, lineCubic, reverse, segmentArea } from "./cubic.js";
+import { type Box, type Point, emptyBox, unionBox } from "./geom.js";
 
 /** A closed contour: segment i ends where segment i + 1 starts, the last one ends at the first. */
 export type Contour = Cubic[];
@@ -34,6 +34,12 @@ export function reverseContour(contour: Contour): Contour {
 
 export function reversePath(path: Path): Path {
   return path.map(reverseContour);
+}
+
+export function pathBounds(path: Path): Box {
+  let b = emptyBox();
+  for (const contour of path) for (const c of contour) b = unionBox(b, bounds(c));
+  return b;
 }
 
 /** Closed polygon from a list of points (the closing edge is implied). */

@@ -1,4 +1,5 @@
 dist
+dist-sandbox
 coverage
 package-lock.json
 *.local.md
