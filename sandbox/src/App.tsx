@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { type BooleanOp, type Path, booleanTrace, parsePath, pathBounds } from "../../src/index.js";
+import {
+  type BooleanOp,
+  type FillRule,
+  type Path,
+  booleanTrace,
+  parsePath,
+  pathBounds,
+} from "../../src/index.js";
+import { presets } from "./presets";
 import { type Layers, Scene } from "./Scene";
 
 const OPS: BooleanOp[] = ["union", "intersection", "difference", "xor"];
@@ -13,9 +21,12 @@ function parse(d: string): { path: Path; error: string | null } {
 }
 
 export function App() {
-  const [srcA, setSrcA] = useState("M0 0H60V60H0Z");
-  const [srcB, setSrcB] = useState("M30 30C60 0 100 40 90 90C60 120 20 60 30 30Z");
+  const [presetIndex, setPresetIndex] = useState(0);
+  const [srcA, setSrcA] = useState(presets[0].a);
+  const [srcB, setSrcB] = useState(presets[0].b);
   const [op, setOp] = useState<BooleanOp>("union");
+  const [fillA, setFillA] = useState<FillRule>("nonzero");
+  const [fillB, setFillB] = useState<FillRule>("nonzero");
   const [layers, setLayers] = useState<Layers>({
     inputs: true,
     result: true,
@@ -27,16 +38,40 @@ export function App() {
 
   const a = useMemo(() => parse(srcA), [srcA]);
   const b = useMemo(() => parse(srcB), [srcB]);
-  const trace = useMemo(() => booleanTrace(op, a.path, b.path), [a.path, b.path, op]);
+  const trace = useMemo(
+    () => booleanTrace(op, a.path, b.path, { fillRule: { a: fillA, b: fillB } }),
+    [a.path, b.path, op, fillA, fillB],
+  );
 
   const bounds = useMemo(() => {
     const all = [...a.path, ...b.path];
     return all.length ? pathBounds(all) : { minX: 0, minY: 0, maxX: 100, maxY: 100 };
   }, [a.path, b.path]);
 
+  const choosePreset = (i: number) => {
+    const p = presets[i];
+    setPresetIndex(i);
+    setSrcA(p.a);
+    setSrcB(p.b);
+    setFillA(p.fillRule ?? "nonzero");
+    setFillB(p.fillRule ?? "nonzero");
+  };
+
   return (
     <div className="app">
       <aside>
+        <label>
+          preset
+          <select value={presetIndex} onChange={(e) => choosePreset(Number(e.target.value))}>
+            {presets.map((p, i) => (
+              <option key={i} value={i}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {presets[presetIndex].note && <p className="note">{presets[presetIndex].note}</p>}
+
         <div className="ops">
           {OPS.map((o) => (
             <button key={o} className={o === op ? "active" : ""} onClick={() => setOp(o)}>
@@ -44,13 +79,21 @@ export function App() {
             </button>
           ))}
         </div>
-        <label>
+        <label className="a">
           A
+          <select value={fillA} onChange={(e) => setFillA(e.target.value as FillRule)}>
+            <option>nonzero</option>
+            <option>evenodd</option>
+          </select>
           <textarea value={srcA} onChange={(e) => setSrcA(e.target.value)} spellCheck={false} />
           {a.error && <span className="error">{a.error}</span>}
         </label>
-        <label>
+        <label className="b">
           B
+          <select value={fillB} onChange={(e) => setFillB(e.target.value as FillRule)}>
+            <option>nonzero</option>
+            <option>evenodd</option>
+          </select>
           <textarea value={srcB} onChange={(e) => setSrcB(e.target.value)} spellCheck={false} />
           {b.error && <span className="error">{b.error}</span>}
         </label>
