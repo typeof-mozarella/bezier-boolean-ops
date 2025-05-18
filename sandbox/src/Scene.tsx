@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { BooleanTrace, Box, Path, TraceEdge } from "../../src/index.js";
 import { derivative, evaluate, toPathData } from "../../src/index.js";
 
@@ -32,19 +33,65 @@ function edgeD(e: TraceEdge): string {
 }
 
 export function Scene({ a, b, trace, bounds, layers }: Props) {
+  const svgRef = useRef<SVGSVGElement>(null);
   const size = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 1e-9);
   const pad = size * 0.08;
-  const view = {
+  const fit = {
     x: bounds.minX - pad,
     y: bounds.minY - pad,
     w: bounds.maxX - bounds.minX + 2 * pad,
     h: bounds.maxY - bounds.minY + 2 * pad,
   };
-  // stroke widths and marker sizes in user units, about one screen pixel
+  const [view, setView] = useState(fit);
+  const fitKey = `${fit.x},${fit.y},${fit.w},${fit.h}`;
+  // refit when the inputs change, keep the zoom otherwise
+  const lastFit = useRef(fitKey);
+  useEffect(() => {
+    if (lastFit.current === fitKey) return;
+    lastFit.current = fitKey;
+    setView(fit);
+  });
+
   const unit = Math.max(view.w, view.h) / 600;
+  const drag = useRef<{ x: number; y: number } | null>(null);
+
+  const onWheel = (ev: React.WheelEvent) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const r = svg.getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width;
+    const fy = (ev.clientY - r.top) / r.height;
+    const k = Math.exp(ev.deltaY * 0.0015);
+    setView((v) => ({
+      x: v.x + fx * v.w * (1 - k),
+      y: v.y + fy * v.h * (1 - k),
+      w: v.w * k,
+      h: v.h * k,
+    }));
+  };
+
+  const onMove = (ev: React.PointerEvent) => {
+    if (!drag.current || !svgRef.current) return;
+    const r = svgRef.current.getBoundingClientRect();
+    const dx = ((ev.clientX - drag.current.x) / r.width) * view.w;
+    const dy = ((ev.clientY - drag.current.y) / r.height) * view.h;
+    drag.current = { x: ev.clientX, y: ev.clientY };
+    setView((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
+  };
 
   return (
-    <svg className="scene" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
+    <svg
+      ref={svgRef}
+      className="scene"
+      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+      preserveAspectRatio="xMidYMid meet"
+      onWheel={onWheel}
+      onPointerDown={(ev) => (drag.current = { x: ev.clientX, y: ev.clientY })}
+      onPointerMove={onMove}
+      onPointerUp={() => (drag.current = null)}
+      onPointerLeave={() => (drag.current = null)}
+      onDoubleClick={() => setView(fit)}
+    >
       <defs>
         <marker
           id="arrow"

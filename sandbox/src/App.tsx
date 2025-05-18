@@ -74,6 +74,7 @@ export function App() {
       </aside>
       <main>
         <Scene a={a.path} b={b.path} trace={trace} bounds={bounds} layers={layers} />
+        <p className="hint">wheel to zoom, drag to pan, double click to fit</p>
       </main>
     </div>
   );
