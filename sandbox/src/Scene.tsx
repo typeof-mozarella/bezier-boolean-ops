@@ -17,6 +17,8 @@ interface Props {
   trace: BooleanTrace | null;
   bounds: Box;
   layers: Layers;
+  hovered: number | null;
+  onHover: (i: number | null) => void;
 }
 
 const OWNER_COLOR: Record<TraceEdge["owner"], string> = {
@@ -32,7 +34,7 @@ function edgeD(e: TraceEdge): string {
   return `M${p0.x} ${p0.y}C${p1.x} ${p1.y} ${p2.x} ${p2.y} ${p3.x} ${p3.y}`;
 }
 
-export function Scene({ a, b, trace, bounds, layers }: Props) {
+export function Scene({ a, b, trace, bounds, layers, hovered, onHover }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const size = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 1e-9);
   const pad = size * 0.08;
@@ -124,14 +126,21 @@ export function Scene({ a, b, trace, bounds, layers }: Props) {
           const dir = e.reversed ? -1 : 1;
           const tip = { x: mid.x + dir * t.x * 1e-3, y: mid.y + dir * t.y * 1e-3 };
           return (
-            <g key={i}>
+            <g
+              key={i}
+              onPointerEnter={() => onHover(i)}
+              onPointerLeave={() => onHover(null)}
+              opacity={hovered === null || hovered === i ? 1 : 0.35}
+            >
               <path
                 d={edgeD(e)}
                 fill="none"
                 stroke={OWNER_COLOR[e.owner]}
-                strokeWidth={(e.kept ? 2.2 : 1) * unit}
+                strokeWidth={(e.kept ? 2.2 : 1) * unit * (hovered === i ? 2 : 1)}
                 strokeDasharray={e.kept ? undefined : `${2 * unit} ${2 * unit}`}
               />
+              {/* wide invisible stroke so thin edges are easy to hover */}
+              <path d={edgeD(e)} fill="none" stroke="transparent" strokeWidth={10 * unit} />
               {e.kept && (
                 <path
                   d={`M${mid.x} ${mid.y}L${tip.x} ${tip.y}`}

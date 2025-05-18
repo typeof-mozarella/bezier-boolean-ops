@@ -27,6 +27,7 @@ export function App() {
   const [op, setOp] = useState<BooleanOp>("union");
   const [fillA, setFillA] = useState<FillRule>("nonzero");
   const [fillB, setFillB] = useState<FillRule>("nonzero");
+  const [hovered, setHovered] = useState<number | null>(null);
   const [layers, setLayers] = useState<Layers>({
     inputs: true,
     result: true,
@@ -55,7 +56,10 @@ export function App() {
     setSrcB(p.b);
     setFillA(p.fillRule ?? "nonzero");
     setFillB(p.fillRule ?? "nonzero");
+    setHovered(null);
   };
+
+  const edge = hovered !== null ? trace.edges[hovered] : null;
 
   return (
     <div className="app">
@@ -114,9 +118,27 @@ export function App() {
           {trace.intersections.length} intersections, {trace.edges.filter((e) => e.kept).length} of{" "}
           {trace.edges.length} edges kept
         </p>
+        {edge && (
+          <div className="edge">
+            <strong>edge {hovered}</strong> ({edge.owner}){" "}
+            {edge.kept ? (edge.reversed ? "kept, reversed" : "kept") : "dropped"}
+            <br />
+            winding left: A {edge.winding.a[0]}, B {edge.winding.b[0]}
+            <br />
+            winding right: A {edge.winding.a[1]}, B {edge.winding.b[1]}
+          </div>
+        )}
       </aside>
       <main>
-        <Scene a={a.path} b={b.path} trace={trace} bounds={bounds} layers={layers} />
+        <Scene
+          a={a.path}
+          b={b.path}
+          trace={trace}
+          bounds={bounds}
+          layers={layers}
+          hovered={hovered}
+          onHover={setHovered}
+        />
         <p className="hint">wheel to zoom, drag to pan, double click to fit</p>
       </main>
     </div>
