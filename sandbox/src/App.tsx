@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import {
   type BooleanOp,
+  type BooleanTrace,
   type FillRule,
   type Path,
+  area,
   booleanTrace,
   parsePath,
   pathBounds,
@@ -39,10 +41,18 @@ export function App() {
 
   const a = useMemo(() => parse(srcA), [srcA]);
   const b = useMemo(() => parse(srcB), [srcB]);
-  const trace = useMemo(
-    () => booleanTrace(op, a.path, b.path, { fillRule: { a: fillA, b: fillB } }),
-    [a.path, b.path, op, fillA, fillB],
-  );
+
+  const { trace, ms, error } = useMemo(() => {
+    const t0 = performance.now();
+    try {
+      const trace: BooleanTrace = booleanTrace(op, a.path, b.path, {
+        fillRule: { a: fillA, b: fillB },
+      });
+      return { trace, ms: performance.now() - t0, error: null };
+    } catch (e) {
+      return { trace: null, ms: 0, error: (e as Error).message };
+    }
+  }, [a.path, b.path, op, fillA, fillB]);
 
   const bounds = useMemo(() => {
     const all = [...a.path, ...b.path];
@@ -59,11 +69,14 @@ export function App() {
     setHovered(null);
   };
 
-  const edge = hovered !== null ? trace.edges[hovered] : null;
+  const edge = hovered !== null && trace ? trace.edges[hovered] : null;
+  const kept = trace ? trace.edges.filter((e) => e.kept).length : 0;
 
   return (
     <div className="app">
       <aside>
+        <h1>bezier-boolean-ops</h1>
+
         <label>
           preset
           <select value={presetIndex} onChange={(e) => choosePreset(Number(e.target.value))}>
@@ -83,6 +96,7 @@ export function App() {
             </button>
           ))}
         </div>
+
         <label className="a">
           A
           <select value={fillA} onChange={(e) => setFillA(e.target.value as FillRule)}>
@@ -92,6 +106,7 @@ export function App() {
           <textarea value={srcA} onChange={(e) => setSrcA(e.target.value)} spellCheck={false} />
           {a.error && <span className="error">{a.error}</span>}
         </label>
+
         <label className="b">
           B
           <select value={fillB} onChange={(e) => setFillB(e.target.value as FillRule)}>
@@ -101,10 +116,11 @@ export function App() {
           <textarea value={srcB} onChange={(e) => setSrcB(e.target.value)} spellCheck={false} />
           {b.error && <span className="error">{b.error}</span>}
         </label>
+
         <fieldset>
           <legend>layers</legend>
           {(Object.keys(layers) as Array<keyof Layers>).map((k) => (
-            <label key={k}>
+            <label key={k} className="check">
               <input
                 type="checkbox"
                 checked={layers[k]}
@@ -114,10 +130,24 @@ export function App() {
             </label>
           ))}
         </fieldset>
-        <p>
-          {trace.intersections.length} intersections, {trace.edges.filter((e) => e.kept).length} of{" "}
-          {trace.edges.length} edges kept
-        </p>
+
+        {trace && (
+          <dl className="stats">
+            <dt>time</dt>
+            <dd>{ms.toFixed(1)} ms</dd>
+            <dt>intersections</dt>
+            <dd>{trace.intersections.length}</dd>
+            <dt>edges kept</dt>
+            <dd>
+              {kept} / {trace.edges.length}
+            </dd>
+            <dt>result</dt>
+            <dd>
+              {trace.result.length} contours, area {area(trace.result).toFixed(3)}
+            </dd>
+          </dl>
+        )}
+
         {edge && (
           <div className="edge">
             <strong>edge {hovered}</strong> ({edge.owner}){" "}
@@ -128,7 +158,10 @@ export function App() {
             winding right: A {edge.winding.a[1]}, B {edge.winding.b[1]}
           </div>
         )}
+
+        {error && <p className="error">{error}</p>}
       </aside>
+
       <main>
         <Scene
           a={a.path}
@@ -139,7 +172,9 @@ export function App() {
           hovered={hovered}
           onHover={setHovered}
         />
-        <p className="hint">wheel to zoom, drag to pan, double click to fit</p>
+        <p className="hint">
+          wheel to zoom, drag to pan, double click to fit. Labels show winding A/B on each side.
+        </p>
       </main>
     </div>
   );
