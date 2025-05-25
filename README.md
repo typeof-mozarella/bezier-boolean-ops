@@ -1,19 +1,83 @@
 # bezier-boolean-ops
 
 Boolean operations (union, intersection, difference, xor) on closed paths made of cubic
-Bezier curves. Work in progress.
+Bezier curves, with a small sandbox that shows every intermediate step.
+
+The result is exact in the sense that it is made of pieces of the input curves: nothing
+is flattened to polygons along the way.
+
+## Usage
 
 ```ts
-import { parsePath, toPathData, union } from "bezier-boolean-ops";
+import { parsePath, toPathData, union, difference } from "bezier-boolean-ops";
 
 const a = parsePath("M0 0 C 40 -20 80 20 100 0 V 60 H 0 Z");
 const b = parsePath("M50 30 C 80 0 120 40 90 90 C 60 120 20 60 50 30 Z");
-console.log(toPathData(union(a, b)));
+
+toPathData(union(a, b));
+toPathData(difference(a, b, { fillRule: "evenodd" }));
 ```
 
-What works so far:
+A `Path` is an array of closed contours, each an array of cubic segments
+(`[p0, p1, p2, p3]`). `parsePath` accepts `M L H V C S Q T Z` in absolute and relative
+form; lines become cubics with handles at 1/3 and 2/3, quadratics are elevated exactly.
+Arcs are not supported.
 
-- SVG path data in and out (`M L H V C S Q T Z`, absolute and relative; no arcs)
-- curve/curve intersections (subdivision, then Newton)
-- nonzero and evenodd fill rules, self-intersecting input
-- shared and partly coincident edges
+### API
+
+| function                                                          | what it does                                        |
+| ----------------------------------------------------------------- | --------------------------------------------------- |
+| `union`, `intersection`, `difference`, `xor`                      | `(a, b, options?) => Path`                          |
+| `booleanOp(op, a, b, options?)`                                   | same, with the operation as a string                |
+| `booleanTrace(op, a, b, options?)`                                | result plus intersections, edges and their windings |
+| `simplify(path, fillRule?)`                                       | resolves self-intersections and overlaps            |
+| `parsePath(d)`, `toPathData(path, options?)`                      | SVG path data in and out                            |
+| `area(path)`, `windingNumber(path, p)`, `contains(path, p, rule)` | measurements                                        |
+| `rect`, `circle`, `ellipse`, `polygon`                            | shape helpers                                       |
+
+Options: `fillRule` (`"nonzero"` or `"evenodd"`, or `{ a, b }` per operand) and
+`tolerance` (see below).
+
+Output contours have the filled side on their left: outer boundaries have positive
+signed area, holes negative. That renders the same under both fill rules.
+
+## Sandbox
+
+```sh
+npm install
+npm run sandbox
+```
+
+Paste two paths, pick an operation, and turn on the layers you need: input outlines,
+intersections (red: crossing, purple: ends of a shared stretch, teal: a curve crossing
+itself), edges (solid: kept, dashed: dropped, arrow: output direction), and the winding
+numbers of A and B on both sides of every edge. Hovering an edge shows its numbers.
+
+## How it works (short version)
+
+1. Curves that loop over themselves are split at the loop.
+2. Every pair of curves is intersected: subdivision until the pieces are flat, then
+   Newton's method on the squared distance (which also converges at tangencies).
+   Coincident stretches are detected separately.
+3. Curves are cut at the intersections; nearby cut points are merged into shared vertices.
+4. Each edge gets the winding number of A and B on its left and right, from a ray cast
+   along its normal. The edge is kept when the operation gives a different answer on the
+   two sides.
+5. Kept edges are chained into contours, taking the leftmost turn at shared vertices.
+
+## Tolerances
+
+All tolerances are absolute, in input units, tuned for coordinates between roughly 1 and
+10^4:
+
+- `point` (1e-7): points closer than this are the same vertex
+- `intersection` (1e-9): accepted distance between two curves at an intersection
+- `overlap` (1e-7): curves closer than this along a stretch are coincident
+
+## Development
+
+```sh
+npm test
+npm run lint
+npm run typecheck
+```
