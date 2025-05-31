@@ -74,6 +74,10 @@ All tolerances are absolute, in input units, tuned for coordinates between rough
 - `intersection` (1e-9): accepted distance between two curves at an intersection
 - `overlap` (1e-7): curves closer than this along a stretch are coincident
 
+## License
+
+MIT
+
 ## Development
 
 ```sh
