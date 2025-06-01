@@ -19,7 +19,15 @@ const OPS: Record<BooleanOp, (a: boolean, b: boolean) => boolean> = {
 function check(o: BooleanOp, a: Path, b: Path, relTol: number) {
   const trace = booleanTrace(o, a, b);
   const got = area(trace.result);
-  const want = multiPolygonArea(referenceOp(o, a, b));
+  let reference;
+  try {
+    reference = referenceOp(o, a, b);
+  } catch {
+    // polygon-clipping occasionally gives up on nearly coincident vertices; not our bug
+    fc.pre(false);
+    return;
+  }
+  const want = multiPolygonArea(reference);
   const scale = Math.abs(area(a)) + Math.abs(area(b));
   const ctx = () =>
     `${o}\nA: ${toPathData(a)}\nB: ${toPathData(b)}\n=> ${toPathData(trace.result)}`;
