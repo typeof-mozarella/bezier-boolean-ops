@@ -6,7 +6,7 @@ import { pathBounds, area } from "../src/path.js";
 import type { Path } from "../src/path.js";
 import { contains } from "../src/winding.js";
 import { toPathData } from "../src/svg.js";
-import { blobPath, gridPath, op } from "./arbitraries.js";
+import { blobPath, gridMixed, gridPath, op } from "./arbitraries.js";
 import { distanceToOutline, multiPolygonArea, referenceOp } from "./reference.js";
 
 const OPS: Record<BooleanOp, (a: boolean, b: boolean) => boolean> = {
@@ -62,6 +62,13 @@ describe("against polygon-clipping", () => {
   it("grid rectangles (shared and collinear edges)", () => {
     fc.assert(
       fc.property(op, gridPath, gridPath, (o, a, b) => check(o, a, b, 1e-9)),
+      { numRuns: RUNS, seed: SEED },
+    );
+  }, 600_000);
+
+  it("grid circles and rectangles (tangencies)", () => {
+    fc.assert(
+      fc.property(op, gridMixed, gridMixed, (o, a, b) => check(o, a, b, 2e-3)),
       { numRuns: RUNS, seed: SEED },
     );
   }, 600_000);

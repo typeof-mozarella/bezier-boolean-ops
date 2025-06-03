@@ -2,7 +2,7 @@ import fc from "fast-check";
 import type { Cubic } from "../src/cubic.js";
 import type { Point } from "../src/geom.js";
 import type { Contour, Path } from "../src/path.js";
-import { rect } from "../src/shapes.js";
+import { circle, rect } from "../src/shapes.js";
 
 const polar = (cx: number, cy: number, r: number, a: number): Point => ({
   x: cx + r * Math.cos(a),
@@ -51,3 +51,17 @@ export const gridRect: fc.Arbitrary<Contour> = fc
 export const blobPath: fc.Arbitrary<Path> = fc.array(blob, { minLength: 1, maxLength: 2 });
 export const gridPath: fc.Arbitrary<Path> = fc.array(gridRect, { minLength: 1, maxLength: 3 });
 export const op = fc.constantFrom("union", "intersection", "difference", "xor" as const);
+
+/** Circles on an integer grid: they touch, nest and share extreme points a lot. */
+export const gridCircle: fc.Arbitrary<Contour> = fc
+  .record({
+    x: fc.integer({ min: 0, max: 6 }),
+    y: fc.integer({ min: 0, max: 6 }),
+    r: fc.integer({ min: 1, max: 4 }),
+  })
+  .map(({ x, y, r }) => circle(x, y, r));
+
+export const gridMixed: fc.Arbitrary<Path> = fc.array(fc.oneof(gridRect, gridCircle), {
+  minLength: 1,
+  maxLength: 3,
+});
