@@ -65,3 +65,29 @@ export const gridMixed: fc.Arbitrary<Path> = fc.array(fc.oneof(gridRect, gridCir
   minLength: 1,
   maxLength: 3,
 });
+
+const pt = fc.record({
+  x: fc.double({ min: -30, max: 30, noNaN: true }),
+  y: fc.double({ min: -30, max: 30, noNaN: true }),
+});
+
+/** Arbitrary closed contour: loops, cusps and self-intersections included. */
+export const scribble: fc.Arbitrary<Contour> = fc
+  .array(fc.tuple(pt, pt, pt), { minLength: 1, maxLength: 4 })
+  .map((segs) => {
+    const out: Cubic[] = [];
+    for (let i = 0; i < segs.length; i++) {
+      const next = segs[(i + 1) % segs.length][0];
+      out.push([segs[i][0], segs[i][1], segs[i][2], next]);
+    }
+    return out;
+  })
+  // features far below the tolerances are out of scope
+  .filter((c) => {
+    const xs = c.flatMap((s) => s.map((p) => p.x));
+    const ys = c.flatMap((s) => s.map((p) => p.y));
+    return Math.max(...xs) - Math.min(...xs) > 1 && Math.max(...ys) - Math.min(...ys) > 1;
+  });
+
+export const scribblePath: fc.Arbitrary<Path> = fc.array(scribble, { minLength: 1, maxLength: 2 });
+export const fillRule = fc.constantFrom("nonzero" as const, "evenodd" as const);
