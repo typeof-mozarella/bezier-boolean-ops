@@ -2,14 +2,15 @@ import {
   type Cubic,
   derivative,
   evaluate,
+  extrema,
   hullBounds,
   isPointLike,
   lineCubic,
   project,
   subCurve,
 } from "../cubic.js";
-import { type Point, add, boxesOverlap, distance, dot, lerp, sub } from "../geom.js";
-import { intersectCubics, selfIntersection } from "../intersect.js";
+import { type Point, add, boxesOverlap, distance, dot, sub } from "../geom.js";
+import { intersectCubics } from "../intersect.js";
 import { findOverlap } from "../overlap.js";
 import type { Path } from "../path.js";
 import type { Tolerances } from "../tolerance.js";
@@ -63,43 +64,38 @@ class VertexPool {
 interface Seg {
   curve: Cubic;
   operand: Operand;
+  /** Which input segment this piece was cut from ("operand:contour:segment"). */
+  origin: string;
   /** Split points along this curve, in its own parameter. */
   cuts: Array<{ t: number; p: Point }>;
 }
 
-function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[], marks: Intersection[]) {
-  for (const contour of path) {
-    if (contour.length === 0) continue;
+/**
+ * Splits every input curve at its x and y extrema. A piece that is monotone in both axes
+ * cannot loop back on itself, so (1) a self-intersecting curve becomes pieces that cross
+ * each other, found like any other intersection, and (2) a coincident stretch between two
+ * pieces always ends at an endpoint of one of them, which is what findOverlap relies on.
+ * Without this, a curve that doubles back over itself (a needle) overlaps other curves
+ * along a stretch whose end is the turning point, and the overlap goes unnoticed.
+ */
+function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]) {
+  path.forEach((contour, ci) => {
+    if (contour.length === 0) return;
     const curves = [...contour];
     const start = curves[0][0];
     const end = curves[curves.length - 1][3];
     if (distance(start, end) > tol.point) curves.push(lineCubic(end, start));
-    for (const curve of curves) {
-      if (isPointLike(curve, tol.point)) continue;
-      // a cubic crosses itself at most once; cut the loop off as its own piece
-      const loop = selfIntersection(curve, tol);
-      if (!loop) {
-        out.push({ curve, operand, cuts: [] });
-        continue;
+    curves.forEach((curve, si) => {
+      if (isPointLike(curve, tol.point)) return;
+      const origin = `${operand}:${ci}:${si}`;
+      const ts = [0, ...extrema(curve), 1];
+      for (let k = 0; k + 1 < ts.length; k++) {
+        const piece = subCurve(curve, ts[k], ts[k + 1]);
+        if (isPointLike(piece, tol.point)) continue;
+        out.push({ curve: piece, operand, origin, cuts: [] });
       }
-      const x = lerp(evaluate(curve, loop[0]), evaluate(curve, loop[1]), 0.5);
-      marks.push({ point: x, kind: "self" });
-      const pieces: Array<[number, number]> = [
-        [0, loop[0]],
-        [loop[0], loop[1]],
-        [loop[1], 1],
-      ];
-      for (const [t0, t1] of pieces) {
-        const p = subCurve(curve, t0, t1);
-        // both ends of the loop must land on the same vertex
-        out.push({
-          curve: [t0 === 0 ? p[0] : x, p[1], p[2], t1 === 1 ? p[3] : x],
-          operand,
-          cuts: [],
-        });
-      }
-    }
-  }
+    });
+  });
 }
 
 /** Moves the endpoints onto the vertices, dragging the adjacent handles along. */
@@ -113,8 +109,8 @@ function pin(c: Cubic, p0: Point, p3: Point): Cubic {
 export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   const segs: Seg[] = [];
   const intersections: Intersection[] = [];
-  collect(a, 0, tol, segs, intersections);
-  collect(b, 1, tol, segs, intersections);
+  collect(a, 0, tol, segs);
+  collect(b, 1, tol, segs);
 
   const boxes = segs.map((s) => hullBounds(s.curve));
   for (let i = 0; i < segs.length; i++) {
@@ -133,7 +129,8 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
         si.cuts.push({ t: h.t1, p: h.point });
         sj.cuts.push({ t: h.t2, p: h.point });
         const atEnds = (h.t1 === 0 || h.t1 === 1) && (h.t2 === 0 || h.t2 === 1);
-        if (!atEnds) intersections.push({ point: h.point, kind: "crossing" });
+        if (atEnds) continue;
+        intersections.push({ point: h.point, kind: si.origin === sj.origin ? "self" : "crossing" });
       }
     }
   }
