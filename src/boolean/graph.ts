@@ -113,6 +113,7 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   collect(b, 1, tol, segs);
 
   const boxes = segs.map((s) => hullBounds(s.curve));
+  const overlaps: Array<[Seg, Seg]> = [];
   for (let i = 0; i < segs.length; i++) {
     for (let j = i + 1; j < segs.length; j++) {
       if (!boxesOverlap(boxes[i], boxes[j], tol.overlap)) continue;
@@ -123,6 +124,7 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
         si.cuts.push({ t: ov.a0, p: ov.p0 }, { t: ov.a1, p: ov.p1 });
         sj.cuts.push({ t: ov.b0, p: ov.p0 }, { t: ov.b1, p: ov.p1 });
         intersections.push({ point: ov.p0, kind: "overlap" }, { point: ov.p1, kind: "overlap" });
+        overlaps.push([si, sj]);
         continue;
       }
       for (const h of intersectCubics(si.curve, sj.curve, tol)) {
@@ -134,6 +136,8 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
       }
     }
   }
+
+  shareCuts(overlaps, tol);
 
   const pool = new VertexPool(tol.point);
   const edges: Edge[] = [];
@@ -164,6 +168,33 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   }
   const groups = groupCoincident(edges, tol);
   return { vertices: pool.vertices, edges, groups, intersections };
+}
+
+/**
+ * Coincident curves must be cut at the same points, or their pieces will not line up as
+ * shared edges. A third curve crossing a coincident pair is usually found on both, but
+ * near-tangent or nearly coincident geometry can make one of the two searches miss it.
+ * Copy every cut that falls inside an overlap to the other curve, until nothing changes.
+ */
+function shareCuts(overlaps: Array<[Seg, Seg]>, tol: Tolerances) {
+  const has = (s: Seg, p: Point) => s.cuts.some((c) => distance(c.p, p) <= tol.point);
+  for (let changed = true, rounds = 0; changed && rounds < 8; rounds++) {
+    changed = false;
+    for (const [x, y] of overlaps) {
+      for (const [from, to] of [
+        [x, y],
+        [y, x],
+      ]) {
+        for (const cut of [...from.cuts]) {
+          if (has(to, cut.p)) continue;
+          const pr = project(to.curve, cut.p);
+          if (pr.dist > tol.overlap) continue;
+          to.cuts.push({ t: pr.t, p: cut.p });
+          changed = true;
+        }
+      }
+    }
+  }
 }
 
 /**
