@@ -205,35 +205,50 @@ export function flatten(c: Cubic, n = 16): Point[] {
 }
 
 /**
- * Closest point on the curve: coarse sampling followed by Newton iterations on
- * (B(t) - p) . B'(t) = 0.
+ * Closest point on the curve: coarse sampling to find the right valley, then a
+ * golden-section search inside it. Newton alone stalls where B'(t) vanishes (handles
+ * sitting on an endpoint, which is common in real paths), the bracketed search does not.
  */
 export function project(c: Cubic, p: Point, samples = 24): { t: number; dist: number } {
-  let bestT = 0;
+  let bestI = 0;
   let best = Infinity;
   for (let i = 0; i <= samples; i++) {
-    const t = i / samples;
-    const d = distance(evaluate(c, t), p);
+    const d = distance(evaluate(c, i / samples), p);
     if (d < best) {
       best = d;
-      bestT = t;
+      bestI = i;
     }
   }
-  let t = bestT;
-  for (let iter = 0; iter < 12; iter++) {
-    const q = sub(evaluate(c, t), p);
-    const d1 = derivative(c, t);
-    const d2 = secondDerivative(c, t);
-    const f = dot(q, d1);
-    const df = dot(d1, d1) + dot(q, d2);
-    if (df <= 0) break;
-    const next = Math.max(0, Math.min(1, t - f / df));
-    if (Math.abs(next - t) < 1e-15) {
-      t = next;
-      break;
+  let lo = Math.max(0, (bestI - 1) / samples);
+  let hi = Math.min(1, (bestI + 1) / samples);
+  const g = (Math.sqrt(5) - 1) / 2;
+  let x1 = hi - g * (hi - lo);
+  let x2 = lo + g * (hi - lo);
+  let f1 = distance(evaluate(c, x1), p);
+  let f2 = distance(evaluate(c, x2), p);
+  for (let k = 0; k < 64 && hi - lo > 1e-15; k++) {
+    if (f1 <= f2) {
+      hi = x2;
+      x2 = x1;
+      f2 = f1;
+      x1 = hi - g * (hi - lo);
+      f1 = distance(evaluate(c, x1), p);
+    } else {
+      lo = x1;
+      x1 = x2;
+      f1 = f2;
+      x2 = lo + g * (hi - lo);
+      f2 = distance(evaluate(c, x2), p);
     }
-    t = next;
   }
-  const d = distance(evaluate(c, t), p);
-  return d < best ? { t, dist: d } : { t: bestT, dist: best };
+  let t = f1 <= f2 ? x1 : x2;
+  let d = Math.min(f1, f2);
+  for (const e of [lo, hi]) {
+    const de = distance(evaluate(c, e), p);
+    if (de < d) {
+      d = de;
+      t = e;
+    }
+  }
+  return d < best ? { t, dist: d } : { t: bestI / samples, dist: best };
 }

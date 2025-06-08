@@ -66,10 +66,10 @@ export const gridMixed: fc.Arbitrary<Path> = fc.array(fc.oneof(gridRect, gridCir
   maxLength: 3,
 });
 
-const pt = fc.record({
-  x: fc.double({ min: -30, max: 30, noNaN: true }),
-  y: fc.double({ min: -30, max: 30, noNaN: true }),
-});
+// quarter-unit grid, like hand-made icons: plenty of collinear, coincident and
+// retracted-handle cases without denormal noise
+const grid = fc.integer({ min: -120, max: 120 }).map((v) => v / 4);
+const pt = fc.record({ x: grid, y: grid });
 
 /** Arbitrary closed contour: loops, cusps and self-intersections included. */
 export const scribble: fc.Arbitrary<Contour> = fc
