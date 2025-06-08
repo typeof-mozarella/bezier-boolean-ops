@@ -3,7 +3,6 @@ import {
   derivative,
   evaluate,
   extrema,
-  flatness,
   hullBounds,
   secondDerivative,
   split,
@@ -36,6 +35,16 @@ const MAX_STEPS = 20000;
 
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Distance of the inner control points from where a uniformly parameterised chord would
+ * put them. Small means the piece is straight *and* t runs evenly along it, so chord
+ * parameters can be used for the curve. Plain flatness is not enough: a line written as
+ * "C p0 p0 p0 p3" is perfectly straight but t^3-paced.
+ */
+function chordDeviation(c: Cubic): number {
+  return Math.max(distance(c[1], lerp(c[0], c[3], 1 / 3)), distance(c[2], lerp(c[0], c[3], 2 / 3)));
+}
 
 /** Closest approach between segments p0-p1 and q0-q1. */
 export function segmentApproach(
@@ -128,8 +137,8 @@ function subdivide(a: Cubic, b: Cubic, tol: Tolerances): Array<[number, number]>
     if (!boxesOverlap(ba, bb, tol.intersection)) continue;
     const sa = boxSize(ba);
     const sb = boxSize(bb);
-    const fa = flatness(pa.c);
-    const fb = flatness(pb.c);
+    const fa = chordDeviation(pa.c);
+    const fb = chordDeviation(pb.c);
     const flatA = fa <= REL_FLATNESS * sa || sa <= tol.intersection;
     const flatB = fb <= REL_FLATNESS * sb || sb <= tol.intersection;
     if ((flatA && flatB) || depth >= MAX_DEPTH) {

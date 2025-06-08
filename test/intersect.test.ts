@@ -51,10 +51,23 @@ describe("intersectCubics", () => {
     expect(hits[0].t1).toBeCloseTo(0.5, 6);
   });
 
+  it("finds all three crossings of two very flat curves", () => {
+    const a: Cubic = [P(0, 0), P(30, 0.003), P(70, -0.003), P(100, 0)];
+    const b: Cubic = [P(0, 0.001), P(30, -0.002), P(70, 0.002), P(100, -0.001)];
+    expect(expectOnBoth(a, b)).toHaveLength(3);
+  });
+
   it("finds nothing for disjoint curves", () => {
     expect(intersectCubics(lineCubic(P(0, 0), P(1, 0)), lineCubic(P(0, 1), P(1, 1)), tol)).toEqual(
       [],
     );
+  });
+
+  it("finds a crossing on an unevenly parameterised line", () => {
+    const fast: Cubic = [P(0, 0), P(0, 0), P(0, 0), P(0, 10)];
+    const hits = expectOnBoth(fast, lineCubic(P(-1, 1), P(1, 1)));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].t1).toBeCloseTo(Math.cbrt(0.1), 9);
   });
 
   it("snaps hits at endpoints to exactly 0 and 1", () => {
