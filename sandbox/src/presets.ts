@@ -33,4 +33,13 @@ const builtIn: Preset[] = [
   },
 ];
 
-export const presets: Preset[] = builtIn;
+const fixtureModules = import.meta.glob<{ default: Preset }>("../../test/fixtures/*.json", {
+  eager: true,
+});
+
+const fixtures: Preset[] = Object.values(fixtureModules).map((m) => ({
+  ...m.default,
+  name: `fixture: ${m.default.name}`,
+}));
+
+export const presets: Preset[] = [...builtIn, ...fixtures];
