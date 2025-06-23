@@ -1,0 +1,13 @@
+{
+  "name": "pentagram",
+  "note": "The centre has winding number 2: filled with nonzero, empty with evenodd.",
+  "a": "M50 0L79 90L2 35H98L21 90Z",
+  "b": "M40 40H60V60H40Z",
+  "fillRule": "evenodd",
+  "expect": {
+    "union": { "area": 2329.596518177, "contours": 6 },
+    "intersection": { "area": 0, "contours": 0 },
+    "difference": { "area": 1929.596518177, "contours": 5 },
+    "xor": { "area": 2329.596518177, "contours": 6 }
+  }
+}

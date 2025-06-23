@@ -1,0 +1,12 @@
+{
+  "name": "same shape, different start point and direction",
+  "note": "Coincident curves with different segment boundaries and opposite orientation.",
+  "a": "M10 0C10 5.5228474983 5.5228474983 10 0 10C-5.5228474983 10 -10 5.5228474983 -10 0C-10 -5.5228474983 -5.5228474983 -10 0 -10C5.5228474983 -10 10 -5.5228474983 10 0Z",
+  "b": "M0 10C5.5228474983 10 10 5.5228474983 10 0C10 -5.5228474983 5.5228474983 -10 0 -10C-5.5228474983 -10 -10 -5.5228474983 -10 0C-10 5.5228474983 -5.5228474983 10 0 10Z",
+  "expect": {
+    "union": { "area": 314.247233266, "contours": 1 },
+    "intersection": { "area": 314.247233266, "contours": 1 },
+    "difference": { "area": 0, "contours": 0 },
+    "xor": { "area": 0, "contours": 0 }
+  }
+}

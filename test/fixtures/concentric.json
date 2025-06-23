@@ -1,0 +1,12 @@
+{
+  "name": "concentric circles",
+  "note": "No intersections at all; the difference is a ring with a negatively oriented hole.",
+  "a": "M10 0C10 5.5228474983 5.5228474983 10 0 10C-5.5228474983 10 -10 5.5228474983 -10 0C-10 -5.5228474983 -5.5228474983 -10 0 -10C5.5228474983 -10 10 -5.5228474983 10 0Z",
+  "b": "M5 0C5 2.7614237492 2.7614237492 5 0 5C-2.7614237492 5 -5 2.7614237492 -5 0C-5 -2.7614237492 -2.7614237492 -5 0 -5C2.7614237492 -5 5 -2.7614237492 5 0Z",
+  "expect": {
+    "union": { "area": 314.247233266, "contours": 1 },
+    "intersection": { "area": 78.561808317, "contours": 1 },
+    "difference": { "area": 235.685424949, "contours": 2 },
+    "xor": { "area": 235.685424949, "contours": 2 }
+  }
+}

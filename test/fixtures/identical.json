@@ -1,0 +1,12 @@
+{
+  "name": "identical curved paths",
+  "note": "Every edge is coincident with an edge of the other operand.",
+  "a": "M0 0C10 -10 30 -10 40 0C50 10 30 30 20 20C10 10 -10 10 0 0Z",
+  "b": "M0 0C10 -10 30 -10 40 0C50 10 30 30 20 20C10 10 -10 10 0 0Z",
+  "expect": {
+    "union": { "area": 940, "contours": 1 },
+    "intersection": { "area": 940, "contours": 1 },
+    "difference": { "area": 0, "contours": 0 },
+    "xor": { "area": 0, "contours": 0 }
+  }
+}

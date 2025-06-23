@@ -1,0 +1,12 @@
+{
+  "name": "bow tie",
+  "note": "Self-intersecting polygon; both lobes are filled under either rule but wind in opposite directions.",
+  "a": "M0 0L10 10V0L0 10Z",
+  "b": "M20 0H25V5H20Z",
+  "expect": {
+    "union": { "area": 75, "contours": 3 },
+    "intersection": { "area": 0, "contours": 0 },
+    "difference": { "area": 50, "contours": 2 },
+    "xor": { "area": 75, "contours": 3 }
+  }
+}

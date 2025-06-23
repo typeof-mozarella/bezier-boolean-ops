@@ -1,0 +1,12 @@
+{
+  "name": "single cubic with a loop",
+  "note": "One segment crossing itself. Under nonzero the loop and the rest are both filled even though they wind in opposite directions.",
+  "a": "M0 0C30 30 -20 30 10 0Z",
+  "b": "M-5 10H15V12H-5Z",
+  "expect": {
+    "union": { "area": 170.205108117, "contours": 2 },
+    "intersection": { "area": 13.621750905, "contours": 1 },
+    "difference": { "area": 130.205108117, "contours": 3 },
+    "xor": { "area": 156.583357212, "contours": 5 }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "circle inside a circle, touching",
+  "note": "Internal tangency at (10, 0): the hole of the difference touches the outer boundary.",
+  "a": "M10 0C10 5.5228474983 5.5228474983 10 0 10C-5.5228474983 10 -10 5.5228474983 -10 0C-10 -5.5228474983 -5.5228474983 -10 0 -10C5.5228474983 -10 10 -5.5228474983 10 0Z",
+  "b": "M10 0C10 2.7614237492 7.7614237492 5 5 5C2.2385762508 5 0 2.7614237492 0 0C0 -2.7614237492 2.2385762508 -5 5 -5C7.7614237492 -5 10 -2.7614237492 10 0Z",
+  "expect": {
+    "union": { "area": 314.247233266, "contours": 1 },
+    "intersection": { "area": 78.561808317, "contours": 1 },
+    "difference": { "area": 235.685424949, "contours": 1 },
+    "xor": { "area": 235.685424949, "contours": 1 }
+  }
+}

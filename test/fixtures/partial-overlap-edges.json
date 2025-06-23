@@ -1,0 +1,12 @@
+{
+  "name": "squares with partly coincident edges",
+  "note": "Top and bottom edges overlap on half their length, running the same way.",
+  "a": "M0 0H10V10H0Z",
+  "b": "M5 0H15V10H5Z",
+  "expect": {
+    "union": { "area": 150, "contours": 1 },
+    "intersection": { "area": 50, "contours": 1 },
+    "difference": { "area": 50, "contours": 1 },
+    "xor": { "area": 100, "contours": 2 }
+  }
+}

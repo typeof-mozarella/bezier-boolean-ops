@@ -1,0 +1,12 @@
+{
+  "name": "T-junction",
+  "note": "Endpoints of B lie in the middle of an edge of A.",
+  "a": "M0 0H10V10H0Z",
+  "b": "M10 3H15V7H10Z",
+  "expect": {
+    "union": { "area": 120, "contours": 1 },
+    "intersection": { "area": 0, "contours": 0 },
+    "difference": { "area": 100, "contours": 1 },
+    "xor": { "area": 120, "contours": 1 }
+  }
+}

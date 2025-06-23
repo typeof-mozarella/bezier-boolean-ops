@@ -1,0 +1,12 @@
+{
+  "name": "circle resting on a square",
+  "note": "A vertex of the circle touches the interior of a straight edge, tangentially.",
+  "a": "M0 0H20V20H0Z",
+  "b": "M20 30C20 35.5228474983 15.5228474983 40 10 40C4.4771525017 40 0 35.5228474983 0 30C0 24.4771525017 4.4771525017 20 10 20C15.5228474983 20 20 24.4771525017 20 30Z",
+  "expect": {
+    "union": { "area": 714.247233266, "contours": 2 },
+    "intersection": { "area": 0, "contours": 0 },
+    "difference": { "area": 400, "contours": 1 },
+    "xor": { "area": 714.247233266, "contours": 2 }
+  }
+}

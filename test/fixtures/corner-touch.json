@@ -1,0 +1,12 @@
+{
+  "name": "squares touching at a corner",
+  "note": "Four kept edges meet at one vertex; contour tracing has to pick the right way out.",
+  "a": "M0 0H10V10H0Z",
+  "b": "M10 10H20V20H10Z",
+  "expect": {
+    "union": { "area": 200, "contours": 2 },
+    "intersection": { "area": 0, "contours": 0 },
+    "difference": { "area": 100, "contours": 1 },
+    "xor": { "area": 200, "contours": 2 }
+  }
+}
