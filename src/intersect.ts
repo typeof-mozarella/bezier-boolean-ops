@@ -4,6 +4,7 @@ import {
   evaluate,
   extrema,
   hullBounds,
+  project,
   secondDerivative,
   split,
   subCurve,
@@ -34,7 +35,6 @@ const MAX_DEPTH = 64;
 const MAX_STEPS = 20000;
 
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
  * Distance of the inner control points from where a uniformly parameterised chord would
@@ -45,6 +45,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 function chordDeviation(c: Cubic): number {
   return Math.max(distance(c[1], lerp(c[0], c[3], 1 / 3)), distance(c[2], lerp(c[0], c[3], 2 / 3)));
 }
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Closest approach between segments p0-p1 and q0-q1. */
 export function segmentApproach(
@@ -171,6 +172,47 @@ function snapParam(c: Cubic, t: number, eps: number): number {
 }
 
 /**
+ * Endpoints that touch the other curve, found directly. Near a tangency Newton converges
+ * slowly and can settle a hair outside the vertex snap distance; having the exact
+ * endpoint hit in the list lets the cluster merge below pick it instead.
+ */
+function endpointHits(a: Cubic, b: Cubic, tol: Tolerances): Array<Hit & { dist: number }> {
+  const out: Array<Hit & { dist: number }> = [];
+  const ends = [0, 1] as const;
+  for (const s of ends) {
+    const pa = s === 0 ? a[0] : a[3];
+    for (const u of ends) {
+      const pb = u === 0 ? b[0] : b[3];
+      const d = distance(pa, pb);
+      if (d <= tol.point) out.push({ t1: s, t2: u, point: pa, dist: d });
+    }
+  }
+  const ba = hullBounds(a);
+  const bb = hullBounds(b);
+  for (const s of ends) {
+    const p = s === 0 ? a[0] : a[3];
+    if (!boxesOverlap({ minX: p.x, minY: p.y, maxX: p.x, maxY: p.y }, bb, tol.intersection))
+      continue;
+    const pr = project(b, p);
+    if (pr.dist > tol.intersection) continue;
+    const u = snapParam(b, pr.t, tol.point);
+    if (u === 0 || u === 1) continue;
+    out.push({ t1: s, t2: u, point: p, dist: pr.dist });
+  }
+  for (const u of ends) {
+    const p = u === 0 ? b[0] : b[3];
+    if (!boxesOverlap({ minX: p.x, minY: p.y, maxX: p.x, maxY: p.y }, ba, tol.intersection))
+      continue;
+    const pr = project(a, p);
+    if (pr.dist > tol.intersection) continue;
+    const s = snapParam(a, pr.t, tol.point);
+    if (s === 0 || s === 1) continue;
+    out.push({ t1: s, t2: u, point: p, dist: pr.dist });
+  }
+  return out;
+}
+
+/**
  * All intersections of two cubics, sorted by the parameter on `a`. Coincident stretches
  * are not reported here (see findOverlap); a tangential touch is reported once.
  */
@@ -187,6 +229,7 @@ export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
     else point = lerp(evaluate(a, t1), evaluate(b, t2), 0.5);
     hits.push({ t1, t2, point, dist: r.dist });
   }
+  hits.push(...endpointHits(a, b, tol));
   hits.sort((h, k) => h.t1 - k.t1);
 
   // Merge duplicates, and clusters where the curves stay together between two hits
@@ -200,7 +243,12 @@ export function intersectCubics(a: Cubic, b: Cubic, tol: Tolerances): Hit[] {
         distance(evaluate(a, (prev.t1 + h.t1) / 2), evaluate(b, (prev.t2 + h.t2) / 2)) <=
         tol.overlap;
       if (same || between) {
-        if (h.dist < prev.dist) out[out.length - 1] = h;
+        // endpoints are exact vertices already; otherwise keep the closer one
+        const rank = (x: Hit & { dist: number }) =>
+          (x.t1 === 0 || x.t1 === 1 ? 2 : 0) + (x.t2 === 0 || x.t2 === 1 ? 2 : 0);
+        if (rank(h) > rank(prev) || (rank(h) === rank(prev) && h.dist < prev.dist)) {
+          out[out.length - 1] = h;
+        }
         continue;
       }
     }
