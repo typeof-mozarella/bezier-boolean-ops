@@ -1,4 +1,4 @@
-import { type Cubic, evaluate, hullBounds, reverse } from "../cubic.js";
+import { type Cubic, evaluate, hullBounds, lineCubic, reverse } from "../cubic.js";
 import { type Point, boxSize, cross, dot, length, sub } from "../geom.js";
 import type { Path } from "../path.js";
 import type { Graph } from "./graph.js";
@@ -50,7 +50,7 @@ function choose(incoming: Cubic, options: Directed[]): Directed {
   return best;
 }
 
-export function traceContours(kept: Directed[]): Path {
+export function traceContours(kept: Directed[], warnings: string[]): Path {
   const out = new Map<number, number[]>();
   kept.forEach((e, i) => {
     const list = out.get(e.from);
@@ -70,7 +70,12 @@ export function traceContours(kept: Directed[]): Path {
       const options = (out.get(kept[cur].to) ?? [])
         .filter((i) => !used[i] || i === start)
         .map((i) => kept[i]);
-      if (options.length === 0) break;
+      if (options.length === 0) {
+        console.log("open chain", kept[cur].to, kept[cur].curve);
+        warnings.push(`open chain at vertex ${kept[cur].to}, closed with a line`);
+        curves.push(lineCubic(kept[cur].curve[3], kept[start].curve[0]));
+        break;
+      }
       const next = options.length === 1 ? options[0] : choose(kept[cur].curve, options);
       const idx = kept.indexOf(next);
       if (idx === start) break;
@@ -82,12 +87,12 @@ export function traceContours(kept: Directed[]): Path {
 }
 
 /** Coincident edges are kept once, as their group representative. */
-export function rebuild(graph: Graph, keep: Array<1 | -1 | 0>): Path {
+export function rebuild(graph: Graph, keep: Array<1 | -1 | 0>, warnings: string[]): Path {
   const kept: Directed[] = [];
   graph.groups.forEach((members, g) => {
     const e = graph.edges[members[0]];
     if (keep[g] === 1) kept.push({ curve: e.curve, from: e.from, to: e.to });
     else if (keep[g] === -1) kept.push({ curve: reverse(e.curve), from: e.to, to: e.from });
   });
-  return traceContours(kept);
+  return traceContours(kept, warnings);
 }

@@ -22,7 +22,8 @@ const SEED = process.env.PROP_SEED ? Number(process.env.PROP_SEED) : undefined;
 function check(o: BooleanOp, a: Path, b: Path, fa: FillRule, fb: FillRule) {
   const trace = booleanTrace(o, a, b, { fillRule: { a: fa, b: fb } });
   const ctx = () =>
-    `${o} ${fa}/${fb}\nA: ${toPathData(a, { precision: 17 })}\nB: ${toPathData(b, { precision: 17 })}\n=> ${toPathData(trace.result)}`;
+    `${o} ${fa}/${fb}\nA: ${toPathData(a, { precision: 17 })}\nB: ${toPathData(b, { precision: 17 })}\n=> ${toPathData(trace.result)}\nwarnings: ${trace.warnings.join("; ")}`;
+  expect(trace.warnings, ctx()).toEqual([]);
   const box = pathBounds([...a, ...b]);
   const margin = 1e-3 * Math.max(box.maxX - box.minX, box.maxY - box.minY);
   for (let i = 0; i < 60; i++) {

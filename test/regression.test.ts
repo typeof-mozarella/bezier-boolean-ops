@@ -36,6 +36,7 @@ describe.each(fixtures)("%s", (_file, fx) => {
     "%s",
     (op, want) => {
       const t = booleanTrace(op, a, b, { fillRule: rule });
+      expect(t.warnings).toEqual([]);
       expect(area(t.result)).toBeCloseTo(want.area, 6);
       expect(t.result).toHaveLength(want.contours);
 

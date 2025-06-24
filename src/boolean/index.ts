@@ -29,6 +29,8 @@ export interface BooleanTrace {
   vertices: Point[];
   edges: TraceEdge[];
   result: Path;
+  /** Things that should not happen; non-empty means the result is suspect. */
+  warnings: string[];
 }
 
 function fillRules(o: BooleanOptions): [FillRule, FillRule] {
@@ -39,10 +41,11 @@ function fillRules(o: BooleanOptions): [FillRule, FillRule] {
 function run(op: BooleanOp, a: Path, b: Path, options: BooleanOptions) {
   const tol = resolveTolerances(options.tolerance);
   const [fillA, fillB] = fillRules(options);
+  const warnings: string[] = [];
   const graph = buildGraph(a, b, tol);
   const { winding, keep } = classify(graph, op, fillA, fillB, tol);
-  const result = rebuild(graph, keep);
-  return { graph, winding, keep, result };
+  const result = rebuild(graph, keep, warnings);
+  return { graph, winding, keep, result, warnings };
 }
 
 /**
@@ -61,7 +64,7 @@ export function booleanTrace(
   b: Path,
   options: BooleanOptions = {},
 ): BooleanTrace {
-  const { graph, winding, keep, result } = run(op, a, b, options);
+  const { graph, winding, keep, result, warnings } = run(op, a, b, options);
   const edges: TraceEdge[] = graph.groups.map((members, g) => {
     const owners = new Set(members.map((id) => graph.edges[id].operand));
     return {
@@ -77,6 +80,7 @@ export function booleanTrace(
     vertices: graph.vertices.map((v) => v.p),
     edges,
     result,
+    warnings,
   };
 }
 

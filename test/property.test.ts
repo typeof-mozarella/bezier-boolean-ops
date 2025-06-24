@@ -30,7 +30,8 @@ function check(o: BooleanOp, a: Path, b: Path, relTol: number) {
   const want = multiPolygonArea(reference);
   const scale = Math.abs(area(a)) + Math.abs(area(b));
   const ctx = () =>
-    `${o}\nA: ${toPathData(a)}\nB: ${toPathData(b)}\n=> ${toPathData(trace.result)}`;
+    `${o}\nA: ${toPathData(a)}\nB: ${toPathData(b)}\n=> ${toPathData(trace.result)}\nwarnings: ${trace.warnings.join("; ")}`;
+  expect(trace.warnings, ctx()).toEqual([]);
   expect(Math.abs(got - want), `area ${got} vs ${want}\n${ctx()}`).toBeLessThanOrEqual(
     relTol * scale + 1e-9,
   );
