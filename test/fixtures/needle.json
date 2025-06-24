@@ -1,0 +1,12 @@
+{
+  "name": "zero-width spike",
+  "note": "The contour runs out to (5, 15) and straight back. The spike has no area and must disappear; before monotone splitting its overlap with itself went unnoticed.",
+  "a": "M0 0H10V10H5V15V10H0Z",
+  "b": "M5 12H8V14H5Z",
+  "expect": {
+    "union": { "area": 106, "contours": 2 },
+    "intersection": { "area": 0, "contours": 0 },
+    "difference": { "area": 100, "contours": 1 },
+    "xor": { "area": 106, "contours": 2 }
+  }
+}

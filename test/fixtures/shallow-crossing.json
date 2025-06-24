@@ -1,0 +1,12 @@
+{
+  "name": "very shallow crossing",
+  "note": "Two curves crossing at about 1e-4 rad; the chord test sees nearly parallel pieces for a long time.",
+  "a": "M0 0C30 0.003 70 -0.003 100 0V10H0Z",
+  "b": "M0 0.001C30 -0.002 70 0.002 100 -0.001V-10H0Z",
+  "expect": {
+    "union": { "area": 1999.968671875, "contours": 2 },
+    "intersection": { "area": 0.031328125, "contours": 2 },
+    "difference": { "area": 999.968671875, "contours": 1 },
+    "xor": { "area": 1999.93734375, "contours": 2 }
+  }
+}
