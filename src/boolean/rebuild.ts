@@ -71,7 +71,6 @@ export function traceContours(kept: Directed[], warnings: string[]): Path {
         .filter((i) => !used[i] || i === start)
         .map((i) => kept[i]);
       if (options.length === 0) {
-        console.log("open chain", kept[cur].to, kept[cur].curve);
         warnings.push(`open chain at vertex ${kept[cur].to}, closed with a line`);
         curves.push(lineCubic(kept[cur].curve[3], kept[start].curve[0]));
         break;

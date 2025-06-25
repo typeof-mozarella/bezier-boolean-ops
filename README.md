@@ -55,7 +55,9 @@ numbers of A and B on both sides of every edge. Hovering an edge shows its numbe
 
 ## How it works (short version)
 
-1. Curves that loop over themselves are split at the loop.
+Longer write-up in [docs/algorithm.md](docs/algorithm.md).
+
+1. Input curves are split at their x/y extrema, so no piece can loop back on itself.
 2. Every pair of curves is intersected: subdivision until the pieces are flat, then
    Newton's method on the squared distance (which also converges at tangencies).
    Coincident stretches are detected separately.
@@ -68,11 +70,23 @@ numbers of A and B on both sides of every edge. Hovering an edge shows its numbe
 ## Tolerances
 
 All tolerances are absolute, in input units, tuned for coordinates between roughly 1 and
-10^4:
+10^4 (details and when to change them: [docs/tolerances.md](docs/tolerances.md)):
 
 - `point` (1e-7): points closer than this are the same vertex
 - `intersection` (1e-9): accepted distance between two curves at an intersection
 - `overlap` (1e-7): curves closer than this along a stretch are coincident
+
+## Testing
+
+- unit tests for every stage
+- property tests (fast-check) against [polygon-clipping](https://github.com/mfogel/polygon-clipping):
+  inputs are flattened, the same operation runs there, areas must agree within the
+  flattening error and sampled points must agree with the input winding numbers
+- arbitrary self-intersecting contours under both fill rules, checked point by point
+- a regression corpus of nasty cases in `test/fixtures/` (tangencies, shared vertices,
+  coincident curves, needles, ...), also available as presets in the sandbox
+
+`PROP_RUNS=5000 npm test` runs the property tests longer; `PROP_SEED` repeats a run.
 
 ## License
 
