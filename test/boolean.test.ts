@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  area,
   booleanTrace,
+  circle,
+  contourArea,
   difference,
   intersection,
+  parsePath,
+  rect,
+  reversePath,
   simplify,
+  toPathData,
   union,
   xor,
-} from "../src/boolean/index.js";
-import { area, contourArea, reversePath } from "../src/path.js";
-import { circle, rect } from "../src/shapes.js";
-import { parsePath, toPathData } from "../src/svg.js";
+} from "../src/index.js";
 
 const sqA = [rect(0, 0, 10, 10)];
 const sqB = [rect(5, 5, 10, 10)];
