@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0 - 2025-06-28
+
+Mostly robustness, driven by property tests.
+
+### Added
+
+- property tests against polygon-clipping, and a scribble test (arbitrary
+  self-intersecting contours, both fill rules) checked against the input windings
+- regression corpus in `test/fixtures/`, also listed as sandbox presets
+- `warnings` in `booleanTrace` (open chains are closed with a line and reported)
+- `docs/algorithm.md`, `docs/tolerances.md`
+- coverage report (`npm run coverage`)
+
+### Changed
+
+- input curves are split at their x/y extrema, not only at self-intersections
+- subdivision stops when pieces follow their chord evenly (chord deviation), not when
+  they are merely flat
+- closest-point search uses a golden-section search instead of Newton
+
+### Fixed
+
+- curves that double back on themselves (needles) overlapping other curves
+- missed crossings on lines written with retracted handles, and on very flat curves
+  crossing several times
+- coincident curves crossed by a third curve could be cut at different points
+- tangency at a shared vertex could leave a second vertex 1e-7 away and an open chain
+
 ## 0.1.0 - 2025-05-31
 
 First version that is useful for something.
