@@ -77,7 +77,7 @@ export function App() {
       <aside>
         <h1>bezier-boolean-ops</h1>
 
-        <label>
+        <label className="preset">
           preset
           <select value={presetIndex} onChange={(e) => choosePreset(Number(e.target.value))}>
             {presets.map((p, i) => (
