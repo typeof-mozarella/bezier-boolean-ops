@@ -29,6 +29,7 @@ export function App() {
   const [op, setOp] = useState<BooleanOp>("union");
   const [fillA, setFillA] = useState<FillRule>("nonzero");
   const [fillB, setFillB] = useState<FillRule>("nonzero");
+  const [join, setJoin] = useState(true);
   const [hovered, setHovered] = useState<number | null>(null);
   const [layers, setLayers] = useState<Layers>({
     inputs: true,
@@ -47,12 +48,13 @@ export function App() {
     try {
       const trace: BooleanTrace = booleanTrace(op, a.path, b.path, {
         fillRule: { a: fillA, b: fillB },
+        join,
       });
       return { trace, ms: performance.now() - t0, error: null };
     } catch (e) {
       return { trace: null, ms: 0, error: (e as Error).message };
     }
-  }, [a.path, b.path, op, fillA, fillB]);
+  }, [a.path, b.path, op, fillA, fillB, join]);
 
   const bounds = useMemo(() => {
     const all = [...a.path, ...b.path];
@@ -129,6 +131,10 @@ export function App() {
               {k}
             </label>
           ))}
+          <label className="check">
+            <input type="checkbox" checked={join} onChange={(e) => setJoin(e.target.checked)} />
+            join split pieces
+          </label>
         </fieldset>
 
         {trace && (
