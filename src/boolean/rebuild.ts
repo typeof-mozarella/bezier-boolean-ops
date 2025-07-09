@@ -1,12 +1,13 @@
-import { type Cubic, evaluate, hullBounds, lineCubic, reverse } from "../cubic.js";
+import { type Cubic, evaluate, hullBounds, lineCubic, reverse, subCurve } from "../cubic.js";
 import { type Point, boxSize, cross, dot, length, sub } from "../geom.js";
-import type { Path } from "../path.js";
-import type { Graph } from "./graph.js";
+import type { Contour, Path } from "../path.js";
+import type { Edge, Graph, Source } from "./graph.js";
 
 interface Directed {
   curve: Cubic;
   from: number;
   to: number;
+  src: Source;
 }
 
 const TWO_PI = 2 * Math.PI;
@@ -50,7 +51,10 @@ function choose(incoming: Cubic, options: Directed[]): Directed {
   return best;
 }
 
-export function traceContours(kept: Directed[], warnings: string[]): Path {
+export function traceContours(
+  kept: Directed[],
+  warnings: string[],
+): Array<{ curves: Cubic[]; srcs: Source[] }> {
   const out = new Map<number, number[]>();
   kept.forEach((e, i) => {
     const list = out.get(e.from);
@@ -58,21 +62,26 @@ export function traceContours(kept: Directed[], warnings: string[]): Path {
     else out.set(e.from, [i]);
   });
   const used = new Array<boolean>(kept.length).fill(false);
-  const contours: Path = [];
+  const contours: Array<{ curves: Cubic[]; srcs: Source[] }> = [];
 
   for (let start = 0; start < kept.length; start++) {
     if (used[start]) continue;
     const curves: Cubic[] = [];
+    const srcs: Source[] = [];
     let cur = start;
     for (;;) {
       used[cur] = true;
       curves.push(kept[cur].curve);
+      srcs.push(kept[cur].src);
       const options = (out.get(kept[cur].to) ?? [])
         .filter((i) => !used[i] || i === start)
         .map((i) => kept[i]);
       if (options.length === 0) {
         warnings.push(`open chain at vertex ${kept[cur].to}, closed with a line`);
-        curves.push(lineCubic(kept[cur].curve[3], kept[start].curve[0]));
+        const end = kept[cur].curve[3];
+        const first = kept[start].curve[0];
+        curves.push(lineCubic(end, first));
+        srcs.push({ ...kept[cur].src, segment: -1 });
         break;
       }
       const next = options.length === 1 ? options[0] : choose(kept[cur].curve, options);
@@ -80,18 +89,79 @@ export function traceContours(kept: Directed[], warnings: string[]): Path {
       if (idx === start) break;
       cur = idx;
     }
-    contours.push(curves);
+    contours.push({ curves, srcs });
   }
   return contours;
 }
 
-/** Coincident edges are kept once, as their group representative. */
-export function rebuild(graph: Graph, keep: Array<1 | -1 | 0>, warnings: string[]): Path {
+function continues(a: Source, b: Source): boolean {
+  return (
+    a.segment >= 0 &&
+    a.operand === b.operand &&
+    a.contour === b.contour &&
+    a.segment === b.segment &&
+    a.t1 === b.t0
+  );
+}
+
+/**
+ * Splitting at intersections leaves runs of edges that are consecutive pieces of one
+ * input segment. Put those back together so untouched curves come out unchanged.
+ */
+export function joinPieces(curves: Cubic[], srcs: Source[], originals: Cubic[][][]): Contour {
+  const n = curves.length;
+  const out: Contour = [];
+  let i = 0;
+  while (i < n) {
+    let j = i + 1;
+    while (j < n && continues(srcs[j - 1], srcs[j])) j++;
+    const last = j - 1;
+    if (last === i) out.push(curves[i]);
+    else {
+      const s = srcs[i];
+      const orig = originals[s.operand][s.contour][s.segment];
+      const c = subCurve(orig, s.t0, srcs[last].t1);
+      const p0 = curves[i][0];
+      const p3 = curves[last][3];
+      out.push([
+        p0,
+        { x: c[1].x + p0.x - c[0].x, y: c[1].y + p0.y - c[0].y },
+        { x: c[2].x + p3.x - c[3].x, y: c[2].y + p3.y - c[3].y },
+        p3,
+      ]);
+    }
+    i = j;
+  }
+  return out;
+}
+
+export function keptEdges(graph: Graph, keep: Array<1 | -1 | 0>): Directed[] {
   const kept: Directed[] = [];
   graph.groups.forEach((members, g) => {
-    const e = graph.edges[members[0]];
-    if (keep[g] === 1) kept.push({ curve: e.curve, from: e.from, to: e.to });
-    else if (keep[g] === -1) kept.push({ curve: reverse(e.curve), from: e.to, to: e.from });
+    if (keep[g] === 0) return;
+    const rep: Edge = graph.edges[members[0]];
+    if (keep[g] === 1) kept.push({ curve: rep.curve, from: rep.from, to: rep.to, src: rep.src });
+    else
+      kept.push({
+        curve: reverse(rep.curve),
+        from: rep.to,
+        to: rep.from,
+        src: { ...rep.src, t0: rep.src.t1, t1: rep.src.t0 },
+      });
   });
-  return traceContours(kept, warnings);
+  return kept;
+}
+
+export function rebuild(
+  graph: Graph,
+  keep: Array<1 | -1 | 0>,
+  warnings: string[],
+  join = true,
+): Path {
+  const kept = keptEdges(graph, keep);
+  const result: Path = [];
+  for (const { curves, srcs } of traceContours(kept, warnings)) {
+    result.push(join ? joinPieces(curves, srcs, graph.originals) : curves);
+  }
+  return result;
 }

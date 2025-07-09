@@ -12,6 +12,11 @@ export interface BooleanOptions {
   /** Fill rule of both operands, or of A and B separately. Default "nonzero". */
   fillRule?: FillRule | { a: FillRule; b: FillRule };
   tolerance?: Partial<Tolerances>;
+  /**
+   * Put consecutive pieces of the same input segment back into one curve. Default true;
+   * turn off to see every split in the output.
+   */
+  join?: boolean;
 }
 
 export interface TraceEdge {
@@ -44,7 +49,7 @@ function run(op: BooleanOp, a: Path, b: Path, options: BooleanOptions) {
   const warnings: string[] = [];
   const graph = buildGraph(a, b, tol);
   const { winding, keep } = classify(graph, op, fillA, fillB, tol);
-  const result = rebuild(graph, keep, warnings);
+  const result = rebuild(graph, keep, warnings, options.join ?? true);
   return { graph, winding, keep, result, warnings };
 }
 

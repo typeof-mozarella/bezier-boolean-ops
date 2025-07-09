@@ -70,6 +70,28 @@ describe("circles", () => {
     const r = union(a, [circle(20, 0, 10)]);
     expect(r).toHaveLength(2);
   });
+
+  it("splits only the arcs that cross", () => {
+    const u = union(a, b);
+    expect(u).toHaveLength(1);
+    // per circle: two whole quarter arcs and the outer pieces of the two that are cut
+    expect(u[0]).toHaveLength(8);
+  });
+});
+
+describe("join", () => {
+  const blob = parsePath("M0 0C10 -10 30 -10 40 0C50 10 30 30 20 20C10 10 -10 10 0 0Z");
+  const far = [rect(100, 0, 10, 10)];
+
+  it("gives back untouched input curves unchanged", () => {
+    const u = union(blob, far);
+    expect(toPathData([u[0]])).toBe(toPathData(blob));
+  });
+
+  it("join: false shows the internal splits", () => {
+    const u = booleanTrace("union", blob, far, { join: false }).result;
+    expect(u[0].length).toBeGreaterThan(blob[0].length);
+  });
 });
 
 describe("disjoint and nested", () => {

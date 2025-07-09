@@ -17,6 +17,15 @@ import type { Tolerances } from "../tolerance.js";
 
 export type Operand = 0 | 1;
 
+/** Where an edge came from: a parameter range of one input segment. */
+export interface Source {
+  operand: Operand;
+  contour: number;
+  segment: number;
+  t0: number;
+  t1: number;
+}
+
 export interface Vertex {
   id: number;
   p: Point;
@@ -28,6 +37,7 @@ export interface Edge {
   from: number;
   to: number;
   operand: Operand;
+  src: Source;
   /** Coincident edges share a group; the group's first edge represents it. */
   group: number;
   /** +1 when running the same way as the group representative, -1 otherwise. */
@@ -45,6 +55,8 @@ export interface Graph {
   /** group id -> member edge ids; the first member is the representative. */
   groups: number[][];
   intersections: Intersection[];
+  /** Original segments, for re-joining split edges. */
+  originals: Cubic[][][];
 }
 
 /** Merges points closer than eps into one vertex. */
@@ -63,9 +75,7 @@ class VertexPool {
 
 interface Seg {
   curve: Cubic;
-  operand: Operand;
-  /** Which input segment this piece was cut from ("operand:contour:segment"). */
-  origin: string;
+  src: Source;
   /** Split points along this curve, in its own parameter. */
   cuts: Array<{ t: number; p: Point }>;
 }
@@ -78,25 +88,32 @@ interface Seg {
  * Without this, a curve that doubles back over itself (a needle) overlaps other curves
  * along a stretch whose end is the turning point, and the overlap goes unnoticed.
  */
-function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]) {
-  path.forEach((contour, ci) => {
-    if (contour.length === 0) return;
+function collect(path: Path, operand: Operand, tol: Tolerances, out: Seg[]): Cubic[][] {
+  return path.map((contour, ci) => {
+    if (contour.length === 0) return [];
     const curves = [...contour];
     const start = curves[0][0];
     const end = curves[curves.length - 1][3];
     if (distance(start, end) > tol.point) curves.push(lineCubic(end, start));
     curves.forEach((curve, si) => {
       if (isPointLike(curve, tol.point)) return;
-      const origin = `${operand}:${ci}:${si}`;
       const ts = [0, ...extrema(curve), 1];
       for (let k = 0; k + 1 < ts.length; k++) {
         const piece = subCurve(curve, ts[k], ts[k + 1]);
         if (isPointLike(piece, tol.point)) continue;
-        out.push({ curve: piece, operand, origin, cuts: [] });
+        out.push({
+          curve: piece,
+          src: { operand, contour: ci, segment: si, t0: ts[k], t1: ts[k + 1] },
+          cuts: [],
+        });
       }
     });
+    return curves;
   });
 }
+
+const sameSource = (a: Source, b: Source) =>
+  a.operand === b.operand && a.contour === b.contour && a.segment === b.segment;
 
 /** Moves the endpoints onto the vertices, dragging the adjacent handles along. */
 function pin(c: Cubic, p0: Point, p3: Point): Cubic {
@@ -109,8 +126,7 @@ function pin(c: Cubic, p0: Point, p3: Point): Cubic {
 export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   const segs: Seg[] = [];
   const intersections: Intersection[] = [];
-  collect(a, 0, tol, segs);
-  collect(b, 1, tol, segs);
+  const originals = [collect(a, 0, tol, segs), collect(b, 1, tol, segs)];
 
   const boxes = segs.map((s) => hullBounds(s.curve));
   const overlaps: Array<[Seg, Seg]> = [];
@@ -132,7 +148,8 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
         sj.cuts.push({ t: h.t2, p: h.point });
         const atEnds = (h.t1 === 0 || h.t1 === 1) && (h.t2 === 0 || h.t2 === 1);
         if (atEnds) continue;
-        intersections.push({ point: h.point, kind: si.origin === sj.origin ? "self" : "crossing" });
+        const kind = sameSource(si.src, sj.src) ? "self" : "crossing";
+        intersections.push({ point: h.point, kind });
       }
     }
   }
@@ -154,20 +171,23 @@ export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
       if (next.t === prev.t) continue;
       const piece = subCurve(seg.curve, prev.t, next.t);
       if (next.v === prev.v && isPointLike(piece, 2 * tol.point)) continue;
+      const { t0, t1 } = seg.src;
       edges.push({
         id: edges.length,
         curve: pin(piece, prev.v.p, next.v.p),
         from: prev.v.id,
         to: next.v.id,
-        operand: seg.operand,
+        operand: seg.src.operand,
+        src: { ...seg.src, t0: t0 + (t1 - t0) * prev.t, t1: t0 + (t1 - t0) * next.t },
         group: -1,
         dir: 1,
       });
       prev = next;
     }
   }
+
   const groups = groupCoincident(edges, tol);
-  return { vertices: pool.vertices, edges, groups, intersections };
+  return { vertices: pool.vertices, edges, groups, intersections, originals };
 }
 
 /**
