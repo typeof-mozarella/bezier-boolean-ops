@@ -59,16 +59,36 @@ export interface Graph {
   originals: Cubic[][][];
 }
 
-/** Merges points closer than eps into one vertex. */
+/** Snaps nearby points onto one vertex. Uniform grid with cells of the merge distance. */
 class VertexPool {
   readonly vertices: Vertex[] = [];
+  private readonly grid = new Map<string, Vertex[]>();
 
   constructor(private readonly eps: number) {}
 
   get(p: Point): Vertex {
-    for (const v of this.vertices) if (distance(v.p, p) <= this.eps) return v;
+    const cx = Math.floor(p.x / this.eps);
+    const cy = Math.floor(p.y / this.eps);
+    let best: Vertex | undefined;
+    let bestD = Infinity;
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        for (const v of this.grid.get(`${cx + i},${cy + j}`) ?? []) {
+          const d = distance(v.p, p);
+          if (d <= this.eps && d < bestD) {
+            best = v;
+            bestD = d;
+          }
+        }
+      }
+    }
+    if (best) return best;
     const v = { id: this.vertices.length, p };
     this.vertices.push(v);
+    const key = `${cx},${cy}`;
+    const cell = this.grid.get(key);
+    if (cell) cell.push(v);
+    else this.grid.set(key, [v]);
     return v;
   }
 }
@@ -122,7 +142,6 @@ function pin(c: Cubic, p0: Point, p3: Point): Cubic {
   return [p0, add(c[1], d0), add(c[2], d3), p3];
 }
 
-/** Cuts both paths at all their intersections into edges between shared vertices. */
 export function buildGraph(a: Path, b: Path, tol: Tolerances): Graph {
   const segs: Seg[] = [];
   const intersections: Intersection[] = [];
