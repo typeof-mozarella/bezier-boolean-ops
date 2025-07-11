@@ -190,3 +190,14 @@ describe("trace", () => {
     expect(t.edges.filter((e) => e.owner === "AB")).toHaveLength(1);
   });
 });
+
+describe("slivers", () => {
+  it("a sliver below the overlap tolerance is dropped", () => {
+    // squares overlapping by 1.5e-7: more than the overlap tolerance, so the edges are
+    // not merged, but the strip between them is noise
+    const a = [rect(0, 0, 10, 10)];
+    const b = [rect(10 - 1.5e-7, 0, 10, 10)];
+    const r = intersection(a, b);
+    expect(r).toEqual([]);
+  });
+});

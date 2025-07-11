@@ -1,6 +1,6 @@
 import type { Cubic } from "../cubic.js";
-import type { Point } from "../geom.js";
-import type { FillRule, Path } from "../path.js";
+import { type Point, distance } from "../geom.js";
+import { type FillRule, type Path, contourArea } from "../path.js";
 import { type Tolerances, resolveTolerances } from "../tolerance.js";
 import { type BooleanOp, type GroupWinding, classify } from "./classify.js";
 import { type Intersection, buildGraph } from "./graph.js";
@@ -43,14 +43,22 @@ function fillRules(o: BooleanOptions): [FillRule, FillRule] {
   return typeof f === "string" ? [f, f] : [f.a, f.b];
 }
 
+function perimeter(contour: Cubic[]): number {
+  let p = 0;
+  for (const c of contour) p += distance(c[0], c[1]) + distance(c[1], c[2]) + distance(c[2], c[3]);
+  return p;
+}
+
 function run(op: BooleanOp, a: Path, b: Path, options: BooleanOptions) {
   const tol = resolveTolerances(options.tolerance);
   const [fillA, fillB] = fillRules(options);
   const warnings: string[] = [];
   const graph = buildGraph(a, b, tol);
   const { winding, keep } = classify(graph, op, fillA, fillB, tol);
-  const result = rebuild(graph, keep, warnings, options.join ?? true);
-  return { graph, winding, keep, result, warnings };
+  const traced = rebuild(graph, keep, warnings, options.join ?? true);
+  // slivers thinner than the overlap tolerance are numerical leftovers
+  const result = traced.filter((c) => Math.abs(contourArea(c)) > tol.overlap * perimeter(c));
+  return { tol, graph, winding, keep, result, warnings };
 }
 
 /**
