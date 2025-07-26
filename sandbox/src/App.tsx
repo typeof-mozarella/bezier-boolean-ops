@@ -166,6 +166,11 @@ export function App() {
         )}
 
         {error && <p className="error">{error}</p>}
+        {trace?.warnings.map((w, i) => (
+          <p key={i} className="warning">
+            {w}
+          </p>
+        ))}
       </aside>
 
       <main>
