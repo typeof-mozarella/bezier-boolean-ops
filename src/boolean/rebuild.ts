@@ -110,18 +110,25 @@ function continues(a: Source, b: Source): boolean {
  */
 export function joinPieces(curves: Cubic[], srcs: Source[], originals: Cubic[][][]): Contour {
   const n = curves.length;
+  let start = 0;
+  while (start < n && continues(srcs[(start - 1 + n) % n], srcs[start])) start++;
+  if (start === n) return curves;
   const out: Contour = [];
   let i = 0;
   while (i < n) {
+    const k = (start + i) % n;
     let j = i + 1;
-    while (j < n && continues(srcs[j - 1], srcs[j])) j++;
-    const last = j - 1;
-    if (last === i) out.push(curves[i]);
+    let last = k;
+    while (j < n && continues(srcs[last], srcs[(start + j) % n])) {
+      last = (start + j) % n;
+      j++;
+    }
+    if (last === k) out.push(curves[k]);
     else {
-      const s = srcs[i];
+      const s = srcs[k];
       const orig = originals[s.operand][s.contour][s.segment];
       const c = subCurve(orig, s.t0, srcs[last].t1);
-      const p0 = curves[i][0];
+      const p0 = curves[k][0];
       const p3 = curves[last][3];
       out.push([
         p0,

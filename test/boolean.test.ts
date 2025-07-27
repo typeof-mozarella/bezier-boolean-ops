@@ -88,6 +88,13 @@ describe("join", () => {
     expect(toPathData([u[0]])).toBe(toPathData(blob));
   });
 
+  it("joins across the start of a contour", () => {
+    // the hole is the blob reversed; its trace starts in the middle of a split segment
+    const r = difference([rect(-20, -20, 80, 60)], blob);
+    const hole = r.find((c) => contourArea(c) < 0)!;
+    expect(hole).toHaveLength(blob[0].length);
+  });
+
   it("join: false shows the internal splits", () => {
     const u = booleanTrace("union", blob, far, { join: false }).result;
     expect(u[0].length).toBeGreaterThan(blob[0].length);
