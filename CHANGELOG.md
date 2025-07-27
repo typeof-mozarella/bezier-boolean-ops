@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1 - 2025-07-27
+
+### Added
+
+- `join` option (default on): consecutive pieces of one input segment are put back
+  together, so curves that were not crossed come out unchanged
+- sandbox: join toggle, warnings panel
+- CI workflow
+
+### Changed
+
+- vertex pool uses a grid instead of a linear scan
+
+### Fixed
+
+- contours thinner than about twice the overlap tolerance are dropped instead of being
+  returned as near-zero slivers
+- pieces of one segment split across the start of a contour were not joined
+
 ## 0.2.0 - 2025-06-28
 
 Mostly robustness, driven by property tests.

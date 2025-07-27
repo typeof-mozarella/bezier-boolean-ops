@@ -1,6 +1,6 @@
 {
   "name": "bezier-boolean-ops",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Boolean operations (union, intersection, difference, xor) on paths made of cubic Bezier curves",
   "keywords": [
     "bezier",
