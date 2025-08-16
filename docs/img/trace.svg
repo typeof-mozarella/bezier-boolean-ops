@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="329" viewBox="0 0 420 329">
+<rect width="100%" height="100%" fill="#fff"/>
+<path d="M259.386 240.435C237.076 268.266 202.793 286.087 164.348 286.087C97.113 286.087 42.609 231.582 42.609 164.348C42.609 97.113 97.113 42.609 164.348 42.609C202.793 42.609 237.076 60.429 259.386 88.261L194.783 88.261L194.783 240.435Z" fill="#16a34a" fill-opacity="0.25"/>
+<path d="M286.09 164.35C286.09 193.14 276.09 219.59 259.39 240.43" fill="none" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="265.8" y="204.7" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/1</text>
+<text x="292.2" y="214.1" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/1</text>
+<path d="M259.39 240.43C237.08 268.27 202.79 286.09 164.35 286.09" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<text x="211.7" y="265.1" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<text x="224.1" y="290.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M164.35 286.09C97.11 286.09 42.61 231.58 42.61 164.35" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<text x="88.2" y="244.5" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<text x="68.4" y="264.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M42.61 164.35C42.61 97.11 97.11 42.61 164.35 42.61" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<text x="88.2" y="92.2" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<text x="68.4" y="72.4" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M164.35 42.61C202.79 42.61 237.08 60.43 259.39 88.26" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<text x="211.7" y="71.6" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<text x="224.1" y="46.4" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M259.39 88.26C276.09 109.10 286.09 135.56 286.09 164.35" fill="none" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="265.8" y="132.0" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/1</text>
+<text x="292.2" y="122.6" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/1</text>
+<path d="M194.78 88.26C216.32 88.26 237.85 88.26 259.39 88.26" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+<text x="227.1" y="106.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/1</text>
+<text x="227.1" y="78.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<path d="M259.39 88.26C298.72 88.26 338.06 88.26 377.39 88.26" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="318.4" y="106.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/1</text>
+<text x="318.4" y="78.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M377.39 88.26C377.39 138.99 377.39 189.71 377.39 240.43" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="363.4" y="168.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/1</text>
+<text x="391.4" y="168.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M377.39 240.43C338.06 240.43 298.72 240.43 259.39 240.43" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="318.4" y="230.4" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/1</text>
+<text x="318.4" y="258.4" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">0/0</text>
+<path d="M259.39 240.43C237.85 240.43 216.32 240.43 194.78 240.43" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+<text x="227.1" y="230.4" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/1</text>
+<text x="227.1" y="258.4" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<path d="M194.78 240.43C194.78 189.71 194.78 138.99 194.78 88.26" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+<text x="208.8" y="168.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/1</text>
+<text x="180.8" y="168.3" text-anchor="middle" font-size="11" fill="#334155" font-family="system-ui, sans-serif">1/0</text>
+<circle cx="259.39" cy="240.43" r="5" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+<circle cx="259.39" cy="88.26" r="5" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+</svg>
