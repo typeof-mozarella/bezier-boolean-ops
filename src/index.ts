@@ -11,7 +11,16 @@ export {
   flatten,
 } from "./cubic.js";
 export type { Contour, Path, FillRule } from "./path.js";
-export { area, contourArea, reverseContour, reversePath, pathBounds, polygon } from "./path.js";
+export {
+  area,
+  contourArea,
+  reverseContour,
+  reversePath,
+  pathBounds,
+  polygon,
+  translate,
+  mapPath,
+} from "./path.js";
 export { rect, circle, ellipse } from "./shapes.js";
 export { parsePath, toPathData, PathSyntaxError, type FormatOptions } from "./svg.js";
 export { intersectCubics, type Hit } from "./intersect.js";

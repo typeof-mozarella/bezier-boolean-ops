@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { area, contourArea, reverseContour } from "../src/path.js";
+import {
+  area,
+  contourArea,
+  mapPath,
+  pathBounds,
+  polygon,
+  reverseContour,
+  translate,
+} from "../src/path.js";
 import { circle, ellipse, rect } from "../src/shapes.js";
 import { parsePath } from "../src/svg.js";
 import { windingNumber } from "../src/winding.js";
@@ -24,5 +32,29 @@ describe("area", () => {
     const p = parsePath("M0 0H10V10H0Z");
     expect(area(p)).toBeCloseTo(100, 12);
     expect(windingNumber(p, { x: 5, y: 5 })).toBe(1);
+  });
+
+  it("does not depend on where the shape is", () => {
+    const p = [
+      polygon([
+        { x: 0, y: 0 },
+        { x: 3, y: 0 },
+        { x: 0, y: 4 },
+      ]),
+    ];
+    expect(area(translate(p, 1e6, -1e6))).toBeCloseTo(area(p), 6);
+  });
+});
+
+describe("transforms and bounds", () => {
+  it("mapPath applies to every control point", () => {
+    const p = mapPath([rect(0, 0, 1, 1)], (q) => ({ x: q.x * 2, y: q.y * 3 }));
+    expect(pathBounds(p)).toEqual({ minX: 0, minY: 0, maxX: 2, maxY: 3 });
+  });
+
+  it("bounds are tight for curves", () => {
+    const b = pathBounds([circle(0, 0, 10)]);
+    expect(b.maxX).toBeCloseTo(10, 12);
+    expect(b.minY).toBeCloseTo(-10, 12);
   });
 });

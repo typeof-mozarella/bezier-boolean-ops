@@ -50,3 +50,11 @@ export function polygon(points: Point[]): Contour {
   }
   return out;
 }
+
+export function mapPath(path: Path, f: (p: Point) => Point): Path {
+  return path.map((contour) => contour.map((c) => [f(c[0]), f(c[1]), f(c[2]), f(c[3])] as Cubic));
+}
+
+export function translate(path: Path, dx: number, dy: number): Path {
+  return mapPath(path, (p) => ({ x: p.x + dx, y: p.y + dy }));
+}
