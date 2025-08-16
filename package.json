@@ -39,7 +39,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "sandbox": "vite sandbox",
-    "sandbox:build": "vite build sandbox"
+    "sandbox:build": "vite build sandbox",
+    "render": "npm run build && node scripts/render-examples.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
