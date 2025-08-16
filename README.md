@@ -3,8 +3,11 @@
 Boolean operations (union, intersection, difference, xor) on closed paths made of cubic
 Bezier curves, with a small sandbox that shows every intermediate step.
 
+![union, intersection, difference and xor of a circle and an ellipse](docs/img/ops.svg)
+
 The result is exact in the sense that it is made of pieces of the input curves: nothing
-is flattened to polygons along the way.
+is flattened to polygons along the way. Curves that are not crossed come out unchanged.
+All pictures here are drawn by the library itself (`npm run render`).
 
 ## Usage
 
@@ -41,6 +44,15 @@ Options: `fillRule` (`"nonzero"` or `"evenodd"`, or `{ a, b }` per operand) and
 Output contours have the filled side on their left: outer boundaries have positive
 signed area, holes negative. That renders the same under both fill rules.
 
+Shared and partly coincident edges are handled as such, not as a pair of nearly equal
+curves:
+
+![operations on two shapes sharing a wavy edge](docs/img/shared-edges.svg)
+
+Self-intersecting input follows its fill rule, `simplify` resolves it:
+
+![a pentagram under nonzero and evenodd](docs/img/fill-rules.svg)
+
 ## Sandbox
 
 ```sh
@@ -52,6 +64,12 @@ Paste two paths, pick an operation, and turn on the layers you need: input outli
 intersections (red: crossing, purple: ends of a shared stretch, teal: a curve crossing
 itself), edges (solid: kept, dashed: dropped, arrow: output direction), and the winding
 numbers of A and B on both sides of every edge. Hovering an edge shows its numbers.
+The regression fixtures are in the preset list.
+
+This is the same information `booleanTrace` returns, here for a circle minus a
+rectangle (labels are `A/B` winding on each side of an edge):
+
+![edges of circle minus rectangle with winding labels](docs/img/trace.svg)
 
 ## How it works (short version)
 
