@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="208" viewBox="0 0 380 208">
+<rect width="100%" height="100%" fill="#fff"/>
+<g transform="translate(0 0) scale(1.6666666666666667) translate(4 6)">
+  <path d="M50 0L61.278 35L98 35L68.148 56.323L79 90L50 69.286L21 90L31.852 56.323L2 35L38.722 35Z" fill="#16a34a" fill-opacity="0.35" stroke="#16a34a" stroke-width="0.8999999999999999"/>
+  <path d="M50 0L79 90L2 35L98 35L21 90Z" fill="none" stroke="#2563eb" stroke-width="0.6" stroke-dasharray="2.4 1.7999999999999998"/>
+</g>
+<text x="90" y="198" text-anchor="middle" font-size="14" font-family="system-ui, sans-serif">simplify(star, "nonzero")</text>
+<g transform="translate(200 0) scale(1.6666666666666667) translate(4 6)">
+  <path d="M50 0L61.278 35L38.722 35ZM68.148 56.323L61.278 35L98 35ZM68.148 56.323L79 90L50 69.286ZM31.852 56.323L50 69.286L21 90ZM31.852 56.323L2 35L38.722 35Z" fill="#16a34a" fill-opacity="0.35" stroke="#16a34a" stroke-width="0.8999999999999999"/>
+  <path d="M50 0L79 90L2 35L98 35L21 90Z" fill="none" stroke="#2563eb" stroke-width="0.6" stroke-dasharray="2.4 1.7999999999999998"/>
+</g>
+<text x="290" y="198" text-anchor="middle" font-size="14" font-family="system-ui, sans-serif">simplify(star, "evenodd")</text>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="208" viewBox="0 0 780 208">
+<rect width="100%" height="100%" fill="#fff"/>
+<g transform="translate(0 0) scale(1.3235294117647058) translate(8 38)">
+  <path d="M41.848 10C45.321 11.848 48.794 12.267 52.267 10ZM120 0L120 40L80 40L80 50L40 50L40 40L0 40L0 0L0 -30L120 -30Z" fill="#16a34a" fill-opacity="0.35" stroke="#16a34a" stroke-width="1.1333333333333333"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 40L0 40Z" fill="none" stroke="#2563eb" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 -30L0 -30ZM40 10L80 10L80 50L40 50Z" fill="none" stroke="#ea580c" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+</g>
+<text x="90" y="198" text-anchor="middle" font-size="14" font-family="system-ui, sans-serif">union</text>
+<g transform="translate(200 0) scale(1.3235294117647058) translate(8 38)">
+  <path d="M41.848 10C45.321 11.848 48.794 12.267 52.267 10L80 10L80 40L40 40L40 10Z" fill="#16a34a" fill-opacity="0.35" stroke="#16a34a" stroke-width="1.1333333333333333"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 40L0 40Z" fill="none" stroke="#2563eb" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 -30L0 -30ZM40 10L80 10L80 50L40 50Z" fill="none" stroke="#ea580c" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+</g>
+<text x="290" y="198" text-anchor="middle" font-size="14" font-family="system-ui, sans-serif">intersection</text>
+<g transform="translate(400 0) scale(1.3235294117647058) translate(8 38)">
+  <path d="M0 0C13.949 -27.899 27.899 2.578 41.848 10L40 10L40 40L0 40ZM52.267 10C54.845 8.318 57.422 5.155 60 0C80 -40 100 -40 120 0L120 40L80 40L80 10Z" fill="#16a34a" fill-opacity="0.35" stroke="#16a34a" stroke-width="1.1333333333333333"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 40L0 40Z" fill="none" stroke="#2563eb" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 -30L0 -30ZM40 10L80 10L80 50L40 50Z" fill="none" stroke="#ea580c" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+</g>
+<text x="490" y="198" text-anchor="middle" font-size="14" font-family="system-ui, sans-serif">difference</text>
+<g transform="translate(600 0) scale(1.3235294117647058) translate(8 38)">
+  <path d="M120 0L120 40L80 40L80 10L40 10L40 40L0 40L0 0L0 -30L120 -30ZM40 40L80 40L80 50L40 50Z" fill="#16a34a" fill-opacity="0.35" stroke="#16a34a" stroke-width="1.1333333333333333"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 40L0 40Z" fill="none" stroke="#2563eb" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+  <path d="M0 0C20 -40 40 40 60 0C80 -40 100 -40 120 0L120 -30L0 -30ZM40 10L80 10L80 50L40 50Z" fill="none" stroke="#ea580c" stroke-width="1.1333333333333333" stroke-dasharray="3.022222222222222 2.2666666666666666"/>
+</g>
+<text x="690" y="198" text-anchor="middle" font-size="14" font-family="system-ui, sans-serif">xor</text>
+</svg>

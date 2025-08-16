@@ -6,8 +6,10 @@ import {
   circle,
   ellipse,
   mapPath,
+  parsePath,
   pathBounds,
   rect,
+  simplify,
   toPathData,
 } from "../dist/index.js";
 
@@ -74,6 +76,11 @@ const B = mapPath([ellipse(0, 0, 75, 26)], (p) => {
 });
 opsPicture("ops.svg", A, B);
 
+// curves with coincident edges and a tangency
+const wave = parsePath("M0 0C20 -40 40 40 60 0S100 -40 120 0V40H0Z");
+const lid = parsePath("M0 0C20 -40 40 40 60 0S100 -40 120 0V-30H0Z");
+opsPicture("shared-edges.svg", wave, [...lid, rect(40, 10, 40, 40)]);
+
 // what the sandbox shows: edges kept/dropped, intersections, winding labels
 {
   const a = [circle(0, 0, 40)];
@@ -120,6 +127,26 @@ opsPicture("ops.svg", A, B);
     );
   }
   writeFileSync(new URL("trace.svg", out), svg(size, Math.ceil(view.h * k), parts.join("\n")));
+}
+
+// fill rules on a self-intersecting star
+{
+  const star = parsePath("M50 0L79 90L2 35H98L21 90Z");
+  const size = 180;
+  const view = frame([star], 6);
+  const k = size / Math.max(view.w, view.h);
+  const body = ["nonzero", "evenodd"]
+    .map((rule, i) => {
+      const x = i * (size + 20);
+      const r = simplify(star, rule);
+      return `<g transform="translate(${x} 0) scale(${k}) translate(${-view.x} ${-view.y})">
+  <path d="${d(r)}" fill="${COLORS.result}" fill-opacity="0.35" stroke="${COLORS.result}" stroke-width="${1.5 / k}"/>
+  <path d="${d(star)}" fill="none" stroke="${COLORS.A}" stroke-width="${1 / k}" stroke-dasharray="${4 / k} ${3 / k}"/>
+</g>
+<text x="${x + size / 2}" y="${size + 18}" text-anchor="middle" font-size="14" ${FONT}>simplify(star, "${rule}")</text>`;
+    })
+    .join("\n");
+  writeFileSync(new URL("fill-rules.svg", out), svg(2 * size + 20, size + 28, body));
 }
 
 console.log("wrote docs/img/*.svg");
