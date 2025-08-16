@@ -52,20 +52,21 @@ function panel(a, b, result, title, x, size, view) {
   <path d="${d(a)}" fill="none" stroke="${COLORS.A}" stroke-width="${sw}" stroke-dasharray="${4 / k} ${3 / k}"/>
   <path d="${d(b)}" fill="none" stroke="${COLORS.B}" stroke-width="${sw}" stroke-dasharray="${4 / k} ${3 / k}"/>
 </g>
-<text x="${x + size / 2}" y="${size + 18}" text-anchor="middle" font-size="14" ${FONT}>${title}</text>`;
+<text x="${x + size / 2}" y="${view.h * k + 18}" text-anchor="middle" font-size="14" ${FONT}>${title}</text>`;
 }
 
 function opsPicture(name, a, b, options = {}) {
   const size = 180;
   const gap = 20;
   const view = frame([a, b], 8);
+  const height = (view.h * size) / Math.max(view.w, view.h);
   const ops = ["union", "intersection", "difference", "xor"];
   const body = ops
     .map((op, i) =>
       panel(a, b, booleanTrace(op, a, b, options).result, op, i * (size + gap), size, view),
     )
     .join("\n");
-  writeFileSync(new URL(name, out), svg(4 * size + 3 * gap, size + 28, body));
+  writeFileSync(new URL(name, out), svg(4 * size + 3 * gap, Math.ceil(height + 28), body));
 }
 
 // hero: a circle and a tilted ellipse
