@@ -37,9 +37,11 @@ Arcs are not supported.
 | `parsePath(d)`, `toPathData(path, options?)`                      | SVG path data in and out                            |
 | `area(path)`, `windingNumber(path, p)`, `contains(path, p, rule)` | measurements                                        |
 | `rect`, `circle`, `ellipse`, `polygon`                            | shape helpers                                       |
+| `mapPath(path, f)`, `translate(path, dx, dy)`                     | transforms                                          |
 
-Options: `fillRule` (`"nonzero"` or `"evenodd"`, or `{ a, b }` per operand) and
-`tolerance` (see below).
+Options: `fillRule` (`"nonzero"` or `"evenodd"`, or `{ a, b }` per operand),
+`tolerance` (see below) and `join` (default `true`: pieces of one input curve are put
+back together; `false` keeps every split, handy for debugging).
 
 Output contours have the filled side on their left: outer boundaries have positive
 signed area, holes negative. That renders the same under both fill rules.
