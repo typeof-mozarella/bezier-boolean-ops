@@ -8,7 +8,7 @@ input paths ──► 1. split into monotone pieces
             ──► 2. intersect every pair (crossings, overlaps)
             ──► 3. cut at intersections, snap to shared vertices, group coincident edges
             ──► 4. label each edge with winding numbers on both sides, keep or drop
-            ──► 5. walk kept edges into contours
+            ──► 5. walk kept edges into contours, re-join pieces
 ```
 
 Everything works on cubic Bezier segments. Lines are stored as cubics with handles at
@@ -28,6 +28,9 @@ in both axes cannot loop back on itself, which buys two things:
   a stretch and then part ways in the middle of both). The overlap test relies on this.
   Without the split, a curve that doubles back on itself (a "needle") overlaps other
   curves along a stretch that ends at its turning point, and the overlap is missed.
+
+Each piece remembers which input segment and parameter range it came from, so stage 5 can
+put the original curves back.
 
 ## 2. Intersections
 
@@ -61,7 +64,7 @@ or 1, which keeps T-junctions and shared vertices exact.
 ## 3. Planar graph
 
 Each piece is cut at its hit parameters. Cut points go through a vertex pool that merges
-points closer than `tolerance.point`, and the
+points closer than `tolerance.point` (uniform grid, neighbouring cells checked), and the
 piece endpoints are moved onto the vertex positions, with the adjacent handles dragged
 along so tangents do not change.
 
@@ -104,6 +107,8 @@ and the operation gives inside/outside of the result:
 An edge is kept when the result differs on its two sides, reversed when the result is on
 its right, so every output edge has the filled side on its left.
 
+![circle minus rectangle: kept edges solid, dropped edges dashed, A/B winding on both sides](img/trace.svg)
+
 ## 5. Rebuilding contours
 
 Kept edges are directed, and every vertex has as many kept edges in as out. Starting from
@@ -116,6 +121,11 @@ two regions touching at one point come out as two contours instead of a figure e
 If a walk dead-ends (a vertex with more kept edges in than out, which means some edge
 was classified wrong), the contour is closed with a straight line and `booleanTrace`
 reports a warning. The tests treat any warning as a failure.
+
+Finally, runs of consecutive edges that are pieces of the same input segment are replaced
+by one sub-curve of that segment (`join: false` turns this off; the walk is rotated first
+so a run is not cut in two at the start of a contour), and contours whose area is below
+`tolerance.overlap` times their perimeter are dropped as numerical slivers.
 
 Output orientation: outer boundaries have positive signed area (counter-clockwise with y
 up, so clockwise on screen in SVG), holes negative. The result renders the same under
