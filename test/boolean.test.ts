@@ -208,3 +208,18 @@ describe("slivers", () => {
     expect(r).toEqual([]);
   });
 });
+
+describe("tolerances", () => {
+  it("rejects nonsense", () => {
+    expect(() => union(sqA, sqB, { tolerance: { point: 0 } })).toThrow(RangeError);
+    expect(() => union(sqA, sqB, { tolerance: { overlap: NaN } })).toThrow(RangeError);
+    expect(() => union(sqA, sqB, { tolerance: { point: 1e-10 } })).toThrow(/point/);
+  });
+
+  it("a looser overlap merges edges that are almost shared", () => {
+    const a = [rect(0, 0, 10, 10)];
+    const b = [rect(10.0004, 0, 10, 10)];
+    expect(union(a, b)).toHaveLength(2);
+    expect(union(a, b, { tolerance: { point: 5e-4, overlap: 5e-4 } })).toHaveLength(1);
+  });
+});

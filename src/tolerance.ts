@@ -18,5 +18,15 @@ export const defaultTolerances: Readonly<Tolerances> = {
 };
 
 export function resolveTolerances(t?: Partial<Tolerances>): Tolerances {
-  return { ...defaultTolerances, ...t };
+  const r = { ...defaultTolerances, ...t };
+  for (const [k, v] of Object.entries(r)) {
+    if (!(v > 0) || !Number.isFinite(v)) {
+      throw new RangeError(`tolerance.${k} must be a positive number, got ${v}`);
+    }
+  }
+  // a refined hit may sit up to `intersection` away; it must still land on one vertex
+  if (r.point < r.intersection) {
+    throw new RangeError("tolerance.point must not be smaller than tolerance.intersection");
+  }
+  return r;
 }
