@@ -55,7 +55,17 @@ Two things keep this harmless:
   with 3 decimals may disagree by 5e-4 on what should be one edge. Raise `overlap` and
   `point` to about half the rounding step, otherwise the "shared" edge becomes two edges
   a hair apart with a sliver between them.
-- **Never** make `point` smaller than `intersection`.
+- **Never** make `point` smaller than `intersection`; this throws a `RangeError`, as do
+  zero, negative and non-finite values.
+
+Two squares meant to touch but 4e-4 apart:
+
+```ts
+const a = [rect(0, 0, 10, 10)];
+const b = [rect(10.0004, 0, 10, 10)];
+union(a, b); // two contours with a 4e-4 gap
+union(a, b, { tolerance: { point: 5e-4, overlap: 5e-4 } }); // one contour
+```
 
 ## Numeric edge cases met so far
 
