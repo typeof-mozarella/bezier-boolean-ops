@@ -23,7 +23,8 @@ export {
 } from "./path.js";
 export { rect, circle, ellipse } from "./shapes.js";
 export { parsePath, toPathData, PathSyntaxError, type FormatOptions } from "./svg.js";
-export { intersectCubics, type Hit } from "./intersect.js";
+export { intersectCubics, selfIntersection, type Hit } from "./intersect.js";
+export { findOverlap, type Overlap } from "./overlap.js";
 export { windingNumber, contains } from "./winding.js";
 export { type Tolerances, defaultTolerances } from "./tolerance.js";
 export {

@@ -38,6 +38,8 @@ Arcs are not supported.
 | `area(path)`, `windingNumber(path, p)`, `contains(path, p, rule)` | measurements                                        |
 | `rect`, `circle`, `ellipse`, `polygon`                            | shape helpers                                       |
 | `mapPath(path, f)`, `translate(path, dx, dy)`                     | transforms                                          |
+| `intersectCubics(a, b, tol)`, `findOverlap(a, b, tol)`            | the curve-level building blocks                     |
+| `selfIntersection(c, tol)`                                        | the loop of a single cubic, if it has one           |
 
 Options: `fillRule` (`"nonzero"` or `"evenodd"`, or `{ a, b }` per operand),
 `tolerance` (see below) and `join` (default `true`: pieces of one input curve are put
