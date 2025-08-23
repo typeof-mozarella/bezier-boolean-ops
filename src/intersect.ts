@@ -28,7 +28,7 @@ interface Piece {
 
 // A piece counts as flat once its control points are within this fraction of its size
 // from the chord. Only used to seed Newton, so it does not need to be tight.
-const REL_FLATNESS = 1e-4;
+const REL_FLATNESS = 1e-3;
 const MAX_DEPTH = 64;
 // Near-coincident curves (not caught by the overlap test) make the number of overlapping
 // piece pairs grow with depth; cap the work instead of hanging.
