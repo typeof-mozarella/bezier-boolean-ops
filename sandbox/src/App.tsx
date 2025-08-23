@@ -157,7 +157,12 @@ export function App() {
         {trace && (
           <button
             className="copy"
-            onClick={() => navigator.clipboard.writeText(toPathData(trace.result))}
+            onClick={() => {
+              const d = toPathData(trace.result);
+              // navigator.clipboard only exists in secure contexts (not on a LAN ip)
+              if (navigator.clipboard) navigator.clipboard.writeText(d);
+              else window.prompt("result path", d);
+            }}
           >
             copy result path
           </button>
