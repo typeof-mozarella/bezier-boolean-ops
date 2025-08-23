@@ -98,6 +98,20 @@ All tolerances are absolute, in input units, tuned for coordinates between rough
 - `intersection` (1e-9): accepted distance between two curves at an intersection
 - `overlap` (1e-7): curves closer than this along a stretch are coincident
 
+## Limitations
+
+- No arcs (`A`/`a`) in path data; convert them to cubics first.
+- Tolerances are absolute. Very large or very small coordinates need scaled tolerances.
+- Quadratic in the number of segments: every pair of segments is tested, and every
+  edge casts a ray against every other edge. Fine for icons and shapes with a few
+  hundred segments (two 300-segment gears take about 0.1 s), slow for thousands.
+- Curves that are almost but not quite coincident (further apart than
+  `tolerance.overlap`, but close enough that their crossings are ill-conditioned) can
+  still produce odd tiny pieces.
+- The output is only joined back per input segment. Collinear lines that came from
+  different inputs stay separate segments.
+- Not published to npm; build from source (`npm run build`).
+
 ## Testing
 
 - unit tests for every stage
