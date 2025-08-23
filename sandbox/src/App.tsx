@@ -8,6 +8,7 @@ import {
   booleanTrace,
   parsePath,
   pathBounds,
+  toPathData,
 } from "../../src/index.js";
 import { presets } from "./presets";
 import { type Layers, Scene } from "./Scene";
@@ -152,6 +153,14 @@ export function App() {
               {trace.result.length} contours, area {area(trace.result).toFixed(3)}
             </dd>
           </dl>
+        )}
+        {trace && (
+          <button
+            className="copy"
+            onClick={() => navigator.clipboard.writeText(toPathData(trace.result))}
+          >
+            copy result path
+          </button>
         )}
 
         {edge && (

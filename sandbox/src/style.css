@@ -109,6 +109,10 @@ label.check {
   margin: 0;
 }
 
+.copy {
+  margin-top: 8px;
+}
+
 .edge {
   margin-top: 10px;
   padding: 6px 8px;
