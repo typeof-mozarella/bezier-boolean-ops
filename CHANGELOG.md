@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- pictures in the readme and docs, rendered by the library (`npm run render`)
+- `mapPath`, `translate`; `selfIntersection` and `findOverlap` are exported
+- tolerances are validated (`RangeError` for non-positive values, or `point` smaller
+  than `intersection`)
+- sandbox: copy the result path
+- limitations section in the readme
+
+### Changed
+
+- TypeScript 5.9, stricter compiler options
+
 ## 0.2.1 - 2025-07-27
 
 ### Added
