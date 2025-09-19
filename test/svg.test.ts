@@ -50,6 +50,10 @@ describe("parsePath", () => {
     expect(() => parsePath("10 10")).toThrow(PathSyntaxError);
     expect(() => parsePath("M0 0 L10")).toThrow(PathSyntaxError);
   });
+
+  it("rejects numbers after Z instead of looping forever", () => {
+    expect(() => parsePath("M0 0 L10 0 L10 10 Z 5 5")).toThrow(PathSyntaxError);
+  });
 });
 
 describe("toPathData", () => {

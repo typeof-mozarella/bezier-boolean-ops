@@ -56,6 +56,8 @@ export function parsePath(d: string): Path {
     if (typeof t === "string") {
       cmd = t;
       i++;
+    } else if (cmd === "" || cmd === "Z" || cmd === "z") {
+      throw new PathSyntaxError(`unexpected number ${t}`);
     }
     const rel = cmd === cmd.toLowerCase();
     let cubicCtrl: Point | null = null;
