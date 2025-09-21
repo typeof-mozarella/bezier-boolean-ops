@@ -68,7 +68,9 @@ Paste two paths, pick an operation, and turn on the layers you need: input outli
 intersections (red: crossing, purple: ends of a shared stretch, teal: a curve crossing
 itself), edges (solid: kept, dashed: dropped, arrow: output direction), and the winding
 numbers of A and B on both sides of every edge. Hovering an edge shows its numbers.
-The regression fixtures are in the preset list.
+The regression fixtures are in the preset list. "join split pieces" off shows every cut
+in the result, warnings (if any) are listed under the stats, and the result path can
+be copied out.
 
 This is the same information `booleanTrace` returns, here for a circle minus a
 rectangle (labels are `A/B` winding on each side of an edge):
