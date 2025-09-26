@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `parsePath` looped forever on a number directly after `Z`; it now throws
+  `PathSyntaxError`
+
+### Changed
+
+- dependencies: vite 6.3.6, eslint 9.35, typescript-eslint 8.43, fast-check 4.3
+
 ## 0.3.0 - 2025-08-28
 
 ### Added
